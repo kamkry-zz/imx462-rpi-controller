@@ -276,11 +276,13 @@ of truth for planning; `openspec/project.md` holds the full stack/domain context
   it expires by itself. Procedure and incident notes: cat-watcher
   `TROUBLESHOOTING.md` APP-06.
 - Frontend design: use the `ui-ux-pro-max` skill; run its search scripts with
-  `python3 .opencode/skills/ui-ux-pro-max/scripts/search.py ...` (see the skill).
+  `python3 ~/.agents/skills/ui-ux-pro-max/scripts/search.py ...` (user-global
+  skill, not in this repo; see the skill).
 
 ## Development workflow
 - All work is planned via OpenSpec (`spec-driven`): propose → specs → design → tasks,
   then apply. Start changes with `/opsx-propose`, implement with `/opsx-apply`,
   finalize with `/opsx-archive`.
-- The propose/apply/archive skills live in `.opencode/skills/`; commands in
-  `.opencode/commands/`.
+- The OpenSpec skills (`openspec-propose`, `-apply-change`, `-archive-change`, …)
+  are user-global in `~/.agents/skills/` (not in this repo); the `/opsx-*`
+  commands are in `.opencode/commands/`.
