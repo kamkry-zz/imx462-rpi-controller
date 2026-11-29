@@ -10,6 +10,12 @@ finished in this repo. No AI session works without a tracked issue. Helper
 (stdlib + `gh`): `GT="python3 $HOME/gitRepos/repo-settings/tools/gh_track.py"`;
 protocol and stats reference: `~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`.
 
+**Once per machine and developer (also Ewa):** make sure the helper exists
+(`gh repo clone kamkry-zz/repo-settings ~/gitRepos/repo-settings` if missing), run `$GT doctor`, and when it
+reports gaps run `$GT install` (hooks plus a status line that quietly records your own `/usage` numbers), then
+restart the session. Usage estimates then calibrate themselves per person and seat after a few sessions; if
+`doctor` says the seat delivers no `rate_limits`, use `$GT calibrate-window` with `/usage` by hand.
+
 1. **Start:** `$GT status` (also lists UNTRACKED issues: `$GT adopt N --model … --effort …`);
    continue the matching issue or create one:
    `$GT open --title … --kind feature|fix|chore|experiment|task --model <id> --effort <level> [--repos other-repo,…]`
