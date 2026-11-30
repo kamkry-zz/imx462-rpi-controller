@@ -293,6 +293,13 @@ restart the session. Usage estimates then calibrate themselves per person and se
   (0 = infinity).
 
 ## Configuration & secrets
+- **Per-host observability identity:** every Pi sets `OTEL_RESOURCE_ATTRIBUTES`
+  (`host.name=<fqdn>,service.instance.id=<fqdn>`) under `imx462_env` (the
+  configurator derives it from the hostname). `service.name` stays
+  `imx462-rpi-controller` on all hosts (the Grafana dashboard queries it); the
+  per-host split shows as Prometheus `instance` and Loki `host_name`.
+  `node_exporter` (:9100) on every Pi is scraped by the observability
+  collector job `imx462-rpi` (krysdom-api chart).
 - **App only:** the Ansible playbook deploys the controller (overlay, packages
   it needs, venv, config, unit). Never add host-level firewall, sshd or
   OS-wide policy tasks here; those are owned by the separate infrastructure
