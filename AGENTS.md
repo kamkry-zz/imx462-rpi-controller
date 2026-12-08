@@ -54,6 +54,13 @@ restart the session. Usage estimates then calibrate themselves per person and se
    table, CI stats, links) in one comment; never skip the issue. Weekly `digest`/`audit` (repo-settings workflow) flags stale
    issues, branches without an issue and openspec changes without one.
 
+## Subagent models
+
+Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
+model explicitly (`opus`) when delegating design trade-offs, incident or
+hardware debugging, or review/verification; search and mechanical work use the
+default.
+
 ## Hardware (hard-won — do not re-derive)
 - The Inno Maker IMX462 is driven via the **`imx290`** overlay, not `imx462`:
   `dtoverlay=imx290,clock-frequency=74250000,cam0`. Append to
