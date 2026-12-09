@@ -2,7 +2,8 @@ name: issue-close
 
 # gh-track: close the tracking issue when its PR is merged and its openspec change is archived.
 #   `Closes|Fixes|Refs #N`  -> closed on merge (unless label `epic`, or openspec change not archived yet)
-#   `Part of #N`            -> never closes (multi-PR work, epics)
+#   `Part of #N`            -> never closes (multi-PR work, epics); also overrides the issue number
+#                              taken from a `<kind>/N-slug` branch name and any `Refs #N` for that N
 # Also re-checks open openspec issues whenever openspec/changes/** changes on the default branch.
 on:
   pull_request:
@@ -33,8 +34,17 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
+          # `Part of #N` wins over everything: the issue named there never closes, even when the
+          # branch is `<kind>/N-slug` (multi-PR issues) or the body also says `Refs #N`. The
+          # cross-repo form `Part of owner/repo#N` counts too: there the branch number names the
+          # other repo's issue, not this repo's.
+          part_of=$(printf '%s' "$PR_BODY" | grep -Eoi 'part of ([a-z0-9_.-]+/[a-z0-9_.-]+)?#[0-9]+' | grep -Eo '[0-9]+$' | sort -un)
           nums=$( { printf '%s' "$PR_BODY" | grep -Eoi '(closes|fixes|refs) #[0-9]+' | grep -Eo '[0-9]+'
                     printf '%s' "$PR_BRANCH" | grep -Eo '^([a-z]+/)?[0-9]+-' | grep -Eo '[0-9]+'; } | sort -un )
+          if [ -n "$part_of" ]; then
+            nums=$(printf '%s\n' "$nums" | grep -vxF -f <(printf '%s\n' "$part_of") || true)
+            echo "Part of (never closed): ${part_of//$'\n'/ }"
+          fi
           [ -n "$nums" ] || { echo "no issue referenced"; exit 0; }
           stats=$(gh run list -R "$REPO" --branch "$PR_BRANCH" --limit 100 --json workflowName,conclusion,startedAt,updatedAt \
             --jq '[.[] | select(.conclusion != null and .startedAt != null)] | "runs \(length) · ✅ \([.[]|select(.conclusion=="success")]|length) · ❌ \([.[]|select(.conclusion=="failure")]|length) · total \(([.[]|((.updatedAt|fromdate)-(.startedAt|fromdate))]|add // 0)|floor)s wall"')
