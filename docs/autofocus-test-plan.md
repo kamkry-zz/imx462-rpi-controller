@@ -13,11 +13,13 @@ web UI, and safe interaction with reconfigures and long-exposure snapshots.
 
 ## Test hosts
 
+Hostnames are placeholders (`example.lan`); the real names live in the gitignored `ansible/host_vars/`.
+
 | Host | Camera | Sensor | Expected focus support |
 |---|---|---|---|
-| `raspberrypi-zero-2w-2.krysdom` | cam0 | `imx708_wide_noir` | yes (autofocus + manual) |
-| `raspberrypi-5-1.krysdom` | cam0 / cam1 | `imx290` / `imx708` | no / yes |
-| `raspberrypi-5-2.krysdom` | cam0 / cam1 | `imx290` / `imx708` | no / yes |
+| `raspberrypi-zero-2w-2.example.lan` | cam0 | `imx708_wide_noir` | yes (autofocus + manual) |
+| `raspberrypi-5-1.example.lan` | cam0 / cam1 | `imx290` / `imx708` | no / yes |
+| `raspberrypi-5-2.example.lan` | cam0 / cam1 | `imx290` / `imx708` | no / yes |
 
 API base URL: `http://<host>:8000`.
 
@@ -52,7 +54,7 @@ ansible-playbook -i ansible/inventory.ini ansible/playbook.yml \
 ## 3. Capability discovery
 
 ```sh
-H=raspberrypi-zero-2w-2.krysdom
+H=raspberrypi-zero-2w-2.example.lan
 curl -s localhost:8000/api/cameras/0/capabilities   # run on the host
 ```
 
