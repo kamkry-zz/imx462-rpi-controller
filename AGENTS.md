@@ -67,7 +67,8 @@ restart the session. Usage estimates then calibrate themselves per person and se
 Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
 model explicitly (`opus`) when delegating design trade-offs, incident or
 hardware debugging, or review/verification; search and mechanical work use the
-default.
+default. `gh_track install` sets the default (Sonnet, Explore on Haiku) on every
+developer machine; `doctor` checks it.
 
 ## Hardware (hard-won — do not re-derive)
 - The Inno Maker IMX462 is driven via the **`imx290`** overlay, not `imx462`:
