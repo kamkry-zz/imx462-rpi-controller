@@ -46,7 +46,7 @@ Non-goals:
    override), collector-side attribute injection (can't know the source Pi
    reliably; all external flows share one collector endpoint).
 
-2. **Value = Pi FQDN (`raspberrypi-5-2.krysdom`, ...).**
+2. **Value = Pi FQDN (`raspberrypi-5-2.example.lan`, ...).**
    Rationale: matches the node_exporter `instance` convention (`<fqdn>:9100`)
    and the LAN DNS names used in inventory/collector targets.
    Alternative: short hostname — rejected, inconsistent with existing targets.
@@ -74,8 +74,8 @@ Non-goals:
 - **Label cardinality**: `host_name` + `service_instance_id` as Loki stream
   labels for log lines adds stream cardinality per Pi (bounded: 3 hosts).
   → Acceptable; matches existing label usage.
-- **Stale duplicate host_vars**: a `.krysdom`-suffixed host_vars file
-  (`raspberrypi-5-2.krysdom.yml`) was silently ignored by Ansible (host aliases
+- **Stale duplicate host_vars**: a `.example.lan`-suffixed host_vars file
+  (`raspberrypi-5-2.example.lan.yml`) was silently ignored by Ansible (host aliases
   are short names). → Deleted during this change; future host_vars use the
   inventory alias as filename.
 - **Identity set once at process start**: changing the value requires a

@@ -18,5 +18,5 @@
 - [x] 3.1 Confirm `up{job="imx462-rpi"}` reports one target per Pi (5 hosts now; 3 at the time of the change)
   (`raspberrypi-5-2`, `raspberrypi-zero-2w-1`, `raspberrypi-zero-2w-2`, all on
   :9100)
-- [x] 3.2 Confirm app OTel metrics carry `instance="<fqdn>.krysdom"` per Pi and
+- [x] 3.2 Confirm app OTel metrics carry `instance="<fqdn>.example.lan"` per Pi and
   Loki log streams carry `host_name` per Pi

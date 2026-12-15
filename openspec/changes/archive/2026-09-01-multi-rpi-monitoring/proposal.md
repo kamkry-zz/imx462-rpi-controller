@@ -27,5 +27,5 @@ The fleet now has three Raspberry Pis running the controller (Pi 5 `raspberrypi-
 - `.env.example`, `ansible/host_vars/pi.example.yml`: document the new key.
 - `tests/test_configure.py`: asserts the generated key.
 - Ansible inventory/host_vars (git-ignored, applied live): `raspberrypi-zero-2w-2` entry + per-host `OTEL_RESOURCE_ATTRIBUTES` for all three Pis.
-- External (already shipped): krysdom-api `observability/values.yaml` collector scrape targets for `raspberrypi-zero-2w-1.krysdom:9100` and `raspberrypi-zero-2w-2.krysdom:9100`.
+- External (already shipped): krysdom-api `observability/values.yaml` collector scrape targets for `raspberrypi-zero-2w-1.example.lan:9100` and `raspberrypi-zero-2w-2.example.lan:9100`.
 - No application code changes; the OTel SDK merges `OTEL_RESOURCE_ATTRIBUTES` automatically.

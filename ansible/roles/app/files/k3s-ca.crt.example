@@ -1,4 +1,4 @@
-# Placeholder for the cluster CA certificate (PEM) that signs the https://otel.k3s
+# Placeholder for the cluster CA certificate (PEM) that signs the https://otel.example.lan
 # OTLP endpoint certificate. Copy the real exported CA here and rename to
 # k3s-ca.crt (git-ignored, deploy-machine-local):
 #
