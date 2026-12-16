@@ -13,6 +13,7 @@ dist/
 
 # Local config & secrets (templates are committed)
 config.yaml
+!openspec/config.yaml
 .env
 
 # Ansible local inventory / host_vars (examples are committed)
