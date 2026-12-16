@@ -13,3 +13,8 @@ imx462_memory_swap_max: "25%"  # keep the service from filling global swap
 # line, which silently turns the limits above into no-ops. When true, the role
 # appends `cgroup_enable=memory` to cmdline.txt (takes effect after a reboot).
 imx462_enable_memory_cgroup: true
+
+# glibc malloc arenas. The leak above looks like arena fragmentation: with 2
+# arenas a Pi 5 stayed flat for a week while its twin without the cap doubled
+# (AGENTS.md). A MALLOC_ARENA_MAX in imx462_env wins; "" leaves glibc's default.
+imx462_malloc_arena_max: "2"

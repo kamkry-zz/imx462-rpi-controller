@@ -125,6 +125,9 @@
       {% for key, value in imx462_env.items() %}
       {{ key }}={{ value }}
       {% endfor %}
+      {% if imx462_malloc_arena_max and 'MALLOC_ARENA_MAX' not in imx462_env %}
+      MALLOC_ARENA_MAX={{ imx462_malloc_arena_max }}
+      {% endif %}
     dest: "{{ imx462_app_dir }}/.env"
     owner: "{{ imx462_service_user }}"
     mode: "0600"

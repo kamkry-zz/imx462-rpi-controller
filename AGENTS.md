@@ -132,15 +132,13 @@ developer machine; `doctor` checks it.
   Trixie Pi 5 (500× `capture_file`, 500× `capture_metadata`, 100× flip
   reconfigure, MJPEG encoder running) is also flat, so the growth needs the
   app's multi-threaded use of the stack (suspect: glibc malloc arena
-  fragmentation). **Experiment running since 2026-11-15:** `MALLOC_ARENA_MAX=2`
-  on `raspberrypi-5-2` only (set under `imx462_env` in its git-ignored
-  `host_vars`; see `host_vars/pi.example.yml`), control `raspberrypi-5-1`, same
-  hardware, cameras and load. Judge it after at least 48 h without a controller
-  restart by comparing the growth of the controller's anonymous memory (the
-  service cgroup's `memory.stat` `anon`, or host `node_memory_AnonPages_bytes`
-  plus swap used in Prometheus); an unguarded leak was ~17 MB/h on 5-2, so
-  "both flat" means the leak has not shown up yet, not that the cap works. If it
-  helps, make it a default of the app role instead of a per-host line. Mitigated
+  fragmentation). **Experiment 2026-11-15 to 2026-12-16:**
+  `MALLOC_ARENA_MAX=2` on `raspberrypi-5-2`, control `raspberrypi-5-1`. Over the
+  last 7 days without a restart, anonymous memory plus swap went 158 -> 184 MB
+  (flat in the second half) with the cap and 154 -> 365 MB without it. One pair
+  of Pis, so a strong hint, not proof. Since then it is the app role's default
+  (`imx462_malloc_arena_max`) on every Pi; keep watching
+  `node_memory_AnonPages_bytes` plus swap used. Mitigated
   meanwhile by the service memory guard below; do not remove it. Alerts:
   `pi-swap-exhausted` and `controller-oom-killed` (krysdom-api `camera-fleet`).
 - **Service memory guard**: the unit sets `MemoryHigh`/`MemoryMax`/
