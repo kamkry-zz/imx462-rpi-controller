@@ -42,25 +42,38 @@ during shutdown before the process is terminated.
   terminating the process
 
 ### Requirement: Camera overlay for one or two cameras
+
 The deployment SHALL apply one device-tree overlay per configured camera, driven
 by each camera's declared overlay (`imx290`, `imx708`, `imx219`, `imx477`,
 `ov5647`, `imx296`), and SHALL remove stale overlay lines for unconfigured camera
-slots. On the Pi 5 (pisp) platform each overlay line SHALL carry the camera slot
-suffix (`cam0`/`cam1`); on previous-generation (csi) platforms the overlay line
-SHALL omit the suffix so the overlay's default (Unicam 1, the standard camera
-connector) applies, and any stale suffixed line for a configured slot SHALL be
-rewritten to the bare form.
-
-#### Scenario: Configure two cameras
-- **WHEN** the deployment is configured for two cameras on a Pi 5
-- **THEN** both `cam0` and `cam1` overlays are applied and the device reboots to
-  activate them
+slots.
 
 #### Scenario: Configure heterogeneous cameras
 - **WHEN** the deployment is configured for an `imx290` camera on cam0 and an
   `imx708` camera on cam1
 - **THEN** the matching `dtoverlay` lines are written to `config.txt` and any
   stale overlay for a slot is replaced, after which the device reboots to
+  activate them
+
+#### Scenario: Sensor switch on a previous-gen board
+- **WHEN** the deployment for a csi platform board is reconfigured from an
+  `imx290` camera to an `imx415` camera on the same connector
+- **THEN** the stale bare `dtoverlay=imx290,...` line is removed, the new
+  `dtoverlay=imx415` line is added, and unrelated `dtoverlay` lines remain
+  untouched
+
+
+### Requirement: Camera overlay slot suffix per platform
+
+On the Pi 5 (pisp) platform each overlay line SHALL carry the camera slot suffix
+(`cam0`/`cam1`); on previous-generation (csi) platforms the overlay line SHALL
+omit the suffix so the overlay's default (Unicam 1, the standard camera
+connector) applies, and any stale suffixed line for a configured slot SHALL be
+rewritten to the bare form.
+
+#### Scenario: Configure two cameras
+- **WHEN** the deployment is configured for two cameras on a Pi 5
+- **THEN** both `cam0` and `cam1` overlays are applied and the device reboots to
   activate them
 
 #### Scenario: Single camera on a previous-gen board
@@ -76,13 +89,6 @@ rewritten to the bare form.
 - **THEN** `config.txt` receives the bare `dtoverlay=imx708` line without a
   `camN` suffix, without overlay parameters, and without a bit-depth override,
   and the sensor is reachable on the standard camera connector
-
-#### Scenario: Sensor switch on a previous-gen board
-- **WHEN** the deployment for a csi platform board is reconfigured from an
-  `imx290` camera to an `imx415` camera on the same connector
-- **THEN** the stale bare `dtoverlay=imx290,...` line is removed, the new
-  `dtoverlay=imx415` line is added, and unrelated `dtoverlay` lines remain
-  untouched
 
 ### Requirement: Vendor camera tuning
 When an `imx290` (IMX462) camera is configured, the deployment SHALL install the
@@ -152,20 +158,26 @@ push to the default branch.
   failed test names) is posted to the pull request
 
 ### Requirement: IMX415 sensor support in the setup configurator
+
 The setup configurator SHALL offer the `imx415` overlay (Inno Maker
 CAM-MIPI-IMX415 / other IMX415 modules) as a camera option. For the imx415 the
 configurator SHALL default to a 3840x2160 @ 15 fps mode (the sensor reads out
 its full 3864x2192 array regardless of output size, and 2-lane csi platforms
-are bandwidth-bound to ~15-17 fps). When asked for a high-end board profile
-(Pi 5, 4-lane CAM1 port), the configurator SHALL emit the overlay `4lane`
-parameter and a 3840x2160 @ 30 fps default mode instead. Generated host_vars
-SHALL carry the imx415 default mode without a bit depth (RAW10-only sensor).
+are bandwidth-bound to ~15-17 fps). Generated host_vars SHALL carry the imx415
+default mode without a bit depth (RAW10-only sensor).
 
 #### Scenario: Configurator offers imx415 for a csi board
 - **WHEN** the configurator runs for a Zero 2 W / Pi 3 / Pi 4 target and the
   user selects the `imx415` overlay
 - **THEN** the generated camera entry declares the `imx415` overlay with no
   extra parameters and a 3840x2160 @ 15 fps default mode without a bit depth
+
+
+### Requirement: IMX415 high-end board profile in the setup configurator
+
+When asked for a high-end board profile (Pi 5, 4-lane CAM1 port), the
+configurator SHALL emit the overlay `4lane` parameter and a 3840x2160 @ 30 fps
+default mode instead.
 
 #### Scenario: Configurator offers the 4-lane profile for a Pi 5 CAM1
 - **WHEN** the user selects the `imx415` overlay with the 4-lane Pi 5 CAM1
@@ -214,13 +226,25 @@ When no configured camera uses `imx415`, the deployment SHALL NOT manage the
 - **THEN** the playbook neither adds nor removes `camera_auto_detect` lines
 
 ### Requirement: Service memory guard
+
 The provisioning SHALL install the controller service with memory limits
 (`MemoryHigh`, `MemoryMax`, `MemorySwapMax`, expressed as a share of physical
 RAM and overridable per host) so that unbounded memory growth terminates and
-restarts the service instead of exhausting the device. Because the Raspberry Pi
-firmware disables the memory cgroup controller by default, provisioning SHALL
-enable it on the kernel command line (`cgroup_enable=memory`) idempotently and
-SHALL report that a reboot is required when it changes the command line.
+restarts the service instead of exhausting the device.
+
+#### Scenario: Memory limits on the controller unit
+
+- **WHEN** the playbook installs the controller service
+- **THEN** the unit carries `MemoryHigh`, `MemoryMax`, and `MemorySwapMax` as a
+  share of physical RAM, overridable per host
+
+
+### Requirement: Memory cgroup enabled on Raspberry Pi
+
+Because the Raspberry Pi firmware disables the memory cgroup controller by
+default, provisioning SHALL enable it on the kernel command line
+(`cgroup_enable=memory`) idempotently and SHALL report that a reboot is required
+when it changes the command line.
 
 #### Scenario: Fresh deploy on a Raspberry Pi
 - **WHEN** the playbook runs against a Pi whose kernel command line lacks
