@@ -1,33 +1,32 @@
 schema: spec-driven
 skillsScope: project
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Project context — shown to AI when creating artifacts.
+context: |
+  IMX462 (Inno Maker) camera controller for Raspberry Pi: a single Python
+  service (FastAPI + Picamera2/libcamera) exposing REST, MJPEG live view,
+  WebSocket status, and an assets gallery, with MQTT + OTLP telemetry. It
+  drives one or two cameras per Pi and also monitors multiple RPis; it is
+  deployed by Ansible over SSH (no container image).
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Read before planning:
+  - `AGENTS.md` — hardware gotchas, architecture constraints, commands
+  - `docs/architecture.md` — components, concurrency model, data flows
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Target platform: Raspberry Pi OS Bookworm/Trixie, Pi 3/4/5.
+
+# Per-artifact rules.
+rules:
+  proposal:
+    - Name change directories `YYYY-MM-DD-<slug>` under `openspec/changes/`
+      (matches the existing change and `archive/` entries)
+  design:
+    - Keep designs consistent with `docs/architecture.md` and `AGENTS.md`
+  tasks:
+    - Give each task a verifiable outcome and its verification command
+    - Verify with `python -m pytest -q` and `ruff check .` (install dev extras
+      first with `pip install ".[dev]"`)
+    - There is no container image/tag handling here — deploy via
+      `ansible-playbook -i ansible/inventory.ini ansible/playbook.yml`
+  specs:
+    - Update the owning capability under `openspec/specs/<capability>/`
