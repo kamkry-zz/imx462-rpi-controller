@@ -74,9 +74,11 @@ restart the session. Usage estimates then calibrate themselves per person and se
 ## Subagent models
 
 Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
-model explicitly (`opus`) when delegating design trade-offs, incident or
-hardware debugging, or review/verification; search and mechanical work use the
-default. `gh_track install` sets the default (Sonnet, Explore on Haiku) on every
+model explicitly (`opus`) when delegating design trade-offs, open-ended incident
+or hardware debugging, changes that risk data loss or lockout, or code review.
+Everything else uses the default, including scoped checks of one service or diff
+and rollout checks; retry on `opus` only if the default model gets stuck.
+`gh_track install` sets the default (Sonnet, Explore on Haiku) on every
 developer machine; `doctor` checks it.
 
 ## Hardware (hard-won — do not re-derive)
