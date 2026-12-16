@@ -160,6 +160,13 @@ developer machine; `doctor` checks it.
   per request. A failing SD card can silently return bit-flipped reads
   (`dpkg --verify` mismatches, e.g. a corrupted numpy → `UnicodeDecodeError` on
   import); reflash on a new card rather than repairing.
+- **Log volume (krysdom-api #2379):** on our Pis the journal is persistent but
+  capped at 64 MB (ansible-playbooks), and cat-watcher polls ~4,500 requests/h.
+  Writing each request three times used the whole cap in ~5 h. Uvicorn loggers
+  therefore have no own handlers (the root logger handles each record once), the
+  console drops access records with status < 400 (all are still exported over
+  OTLP), and routine photos log at DEBUG. Never log a successful routine request
+  at INFO to the console.
 - **Hardware H.264 is limited to ~1080p** on vc4 boards (Pi 3/4/Zero 2 W): level
   4.2 allows 8192 macroblocks/frame. The IMX708's default **2304x1296** mode
   (11664) cannot be recorded: picamera2 fails setting the level control

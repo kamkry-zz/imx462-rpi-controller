@@ -10,7 +10,7 @@ import uvicorn
 
 from .api.app import create_app
 from .config import ConfigError, load_config, load_secrets
-from .logging import uvicorn_log_config
+from .logging import configure_console, uvicorn_log_config
 
 
 def main() -> None:
@@ -24,7 +24,7 @@ def main() -> None:
     secrets = load_secrets(".env")
 
     level = getattr(logging, config.logging.level.upper(), logging.INFO)
-    logging.basicConfig(level=level, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    configure_console(level)
 
     app = create_app(config, secrets)
     uvicorn.run(

@@ -1187,7 +1187,8 @@ class CameraWorker:
             self._ensure_started()
             path = self._new_filename(self._photo_format)
             self._picam2.capture_file(str(path))
-            logger.info("Photo captured: %s", path)
+            # DEBUG: monitoring clients take a photo every few seconds.
+            logger.debug("Photo captured: %s", path)
             return path
 
     def set_stream_mode(self, mode: str) -> None:
