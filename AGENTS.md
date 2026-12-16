@@ -3,6 +3,15 @@
 Directives for OpenCode sessions in this repo. OpenSpec (`openspec/`) is the source
 of truth for planning; `openspec/project.md` holds the full stack/domain context.
 
+## Delivery in this repo: pull requests (HARD RULE)
+
+Every change goes through a pull request (decision 2026-12-16, kamkry-zz/krysdom-api#2386).
+This overrides the "direct commit" default in the section below. The ruleset asks for one
+approval and five green checks; pushes by the repo owner's account **bypass it
+without an error**, so never `git push origin HEAD:main`. Branch
+`<kind>/<issue>-slug`, `gh pr create`, wait for the checks, then leave the merge to
+Kamil or Ewa. Deploy to the Pis only what is merged.
+
 ## Work tracking in GitHub Issues (HARD RULE)
 
 GitHub Issues are the **source of truth** for what is planned, running and
