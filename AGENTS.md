@@ -355,8 +355,10 @@ developer machine; `doctor` checks it.
 
 ## Development workflow
 - All work is planned via OpenSpec (`spec-driven`): propose → specs → design → tasks,
-  then apply. Start changes with `/opsx-propose`, implement with `/opsx-apply`,
-  finalize with `/opsx-archive`.
-- The OpenSpec skills (`openspec-propose`, `-apply-change`, `-archive-change`, …)
-  are user-global in `~/.agents/skills/` (not in this repo); the `/opsx-*`
-  commands are in `.opencode/commands/`.
+  then apply. Start changes with `/openspec-propose`, implement with
+  `/openspec-apply-change`, finalize with `/openspec-archive-change`.
+- The OpenSpec 2.x skills (`openspec`, `openspec-propose`, `-explore`,
+  `-apply-change`, `-update-change`, `-sync-specs`, `-archive-change`) are
+  generated for Claude Code into `.agents/skills/` (linked from
+  `.claude/skills/`). They need OpenSpec CLI >= 2.4.1 (Node >= 22.20); regenerate with `openspec update`,
+  never edit by hand.

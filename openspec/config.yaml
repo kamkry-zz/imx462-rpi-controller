@@ -1,0 +1,32 @@
+schema: spec-driven
+skillsScope: project
+
+# Project context — shown to AI when creating artifacts.
+context: |
+  IMX462 (Inno Maker) camera controller for Raspberry Pi: a single Python
+  service (FastAPI + Picamera2/libcamera) exposing REST, MJPEG live view,
+  WebSocket status, and an assets gallery, with MQTT + OTLP telemetry. It
+  drives one or two cameras per Pi and also monitors multiple RPis; it is
+  deployed by Ansible over SSH (no container image).
+
+  Read before planning:
+  - `AGENTS.md` — hardware gotchas, architecture constraints, commands
+  - `docs/architecture.md` — components, concurrency model, data flows
+
+  Target platform: Raspberry Pi OS Bookworm/Trixie, Pi 3/4/5.
+
+# Per-artifact rules.
+rules:
+  proposal:
+    - Name change directories `YYYY-MM-DD-<slug>` under `openspec/changes/`
+      (matches the existing change and `archive/` entries)
+  design:
+    - Keep designs consistent with `docs/architecture.md` and `AGENTS.md`
+  tasks:
+    - Give each task a verifiable outcome and its verification command
+    - Verify with `python -m pytest -q` and `ruff check .` (install dev extras
+      first with `pip install ".[dev]"`)
+    - There is no container image/tag handling here — deploy via
+      `ansible-playbook -i ansible/inventory.ini ansible/playbook.yml`
+  specs:
+    - Update the owning capability under `openspec/specs/<capability>/`
