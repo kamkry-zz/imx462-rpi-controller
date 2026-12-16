@@ -343,7 +343,12 @@ developer machine; `doctor` checks it.
   (stdlib-only; writes git-ignored `ansible/inventory.ini` +
   `ansible/host_vars/<hostname>.yml`; run on the deploy machine before Ansible).
 - Deploy: `ansible-playbook -i ansible/inventory.ini ansible/playbook.yml` (SSH by
-  IP, keys pre-exchanged). Inventory/host_vars are git-ignored; use the `*.example`
+  IP, keys pre-exchanged). **The home Pis** accept only OpenBao SSH certificates
+  for `admin` (sudo) since 2026-12-16: set `ansible_user=admin` in your
+  `inventory.ini` and sign a certificate first (ansible-playbooks `README.md`,
+  "Workstation login for IoT runs"). To ship only app code, without the apt
+  upgrades and boot files: `--start-at-task "Sync application source"`, one Pi at
+  a time with `--limit`. Inventory/host_vars are git-ignored; use the `*.example`
   files as templates.
 - **Pause cat-watcher's auto power-cycling before anything that reboots a Pi or
   touches its firmware, bootloader or SD card.** cat-watcher (krysdom-api)
