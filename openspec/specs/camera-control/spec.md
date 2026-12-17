@@ -118,7 +118,6 @@ and gain bounds, reading them from libcamera at runtime so heterogeneous sensors
 - **WHEN** libcamera is unavailable or the camera cannot be opened
 - **THEN** the system falls back to a static per-model catalog without erroring
 
-
 ### Requirement: Capability reads serialized with camera operations
 Capability reads SHALL be serialized with camera operations: reading a camera's
 modes may reconfigure the camera, so the full mode read SHALL be performed under
@@ -127,10 +126,10 @@ be attempted while the camera is stopped so it never interrupts an active
 stream.
 
 #### Scenario: Mode read while the camera is stopped
-- **WHEN** a client requests capabilities while the camera is stopped
+- **WHEN** a client requests capabilities while the camera is stopped and no
+  capabilities are cached yet
 - **THEN** the full mode read is performed under the camera lock and cached after
   the first successful read
-
 
 ### Requirement: Capabilities while the camera is running
 While the camera is running, the system SHALL read exposure and gain bounds from
@@ -198,7 +197,6 @@ a slower sensor.
   frame-duration limits from the faster mode are stored
 - **THEN** the applied frame duration is at least the 15 fps mode minimum
   (~66 667 µs) and the camera starts successfully
-
 
 ### Requirement: Capabilities report the frame-duration floor
 The capabilities payload SHALL report the frame-duration floor as

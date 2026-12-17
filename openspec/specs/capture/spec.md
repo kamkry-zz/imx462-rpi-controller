@@ -120,7 +120,6 @@ available.
   reconfigures the camera (e.g. `FrameDurationLimits`)
 - **THEN** the recording is finalized rather than silently dropped
 
-
 ### Requirement: Recording finalized on failed reconfigure and shutdown
 Finalization SHALL also occur when a reconfigure fails after the encoder was
 stopped, and when the application shuts down. Stop-recording and shutdown SHALL
@@ -134,7 +133,6 @@ report the final path.
 #### Scenario: Shutdown while recording
 - **WHEN** the application shuts down while a recording is active
 - **THEN** the recording is finalized and the final path is logged
-
 
 ### Requirement: Remux does not block the camera
 Remuxing SHALL NOT hold the camera lock, so live view and control operations
@@ -163,11 +161,10 @@ unaffected.
   client starts a recording again
 - **THEN** the recording starts and is finalized normally
 
-
 ### Requirement: Recording start failure message for unsupported encoder mode
 When the current sensor mode exceeds what the hardware H.264 encoder supports
-(more than 8192 macroblocks per frame, about 1920x1080), the message SHALL say
-so and suggest a smaller mode.
+(more than 8192 macroblocks per frame, about 1920x1080), the HTTP 409 message
+for a recording that cannot start SHALL say so and suggest a smaller mode.
 
 #### Scenario: Mode exceeds hardware encoder limit
 - **WHEN** a recording cannot start because the current sensor mode exceeds 8192

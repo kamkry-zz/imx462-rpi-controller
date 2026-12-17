@@ -18,7 +18,6 @@ HTTP multipart/x-mixed-replace.
 - **WHEN** a client requests live view for a camera that is not connected
 - **THEN** the system returns an error instead of a stream
 
-
 ### Requirement: Live view stream configuration
 
 The camera SHALL be configured with a `main` stream (full resolution, for stills
@@ -32,7 +31,6 @@ stream crashes the previous-generation (vc4) camera pipeline.
 - **THEN** the camera starts with `main` and `lores` streams only and the MJPEG
   stream runs without a pipeline crash
 
-
 ### Requirement: Fixed MJPEG bitrate
 
 The MJPEG encoding bitrate SHALL be fixed and independent of the sensor mode and
@@ -44,7 +42,6 @@ its frame rate, so live-view quality does not degrade in low-framerate modes
   4608x2592 at ~14 fps)
 - **THEN** the MJPEG stream uses the same fixed bitrate as in other modes and
   does not show bitrate-driven compression artifacts
-
 
 ### Requirement: Persistent MJPEG feed path
 
@@ -58,7 +55,6 @@ is recreated.
   flip, or control change)
 - **THEN** the stream resumes without the client reconnecting and no additional
   feed worker is created per reconfigure
-
 
 ### Requirement: Stream subscription does not stall requests
 

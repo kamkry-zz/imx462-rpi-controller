@@ -37,7 +37,6 @@ expose focus controls in the UI.
 - **THEN** the payload reports `supports_autofocus: false` and
   `supports_manual_focus: false`
 
-
 ### Requirement: Autofocus capability fallback
 
 When libcamera is unavailable, the system SHALL fall back to a static per-model
@@ -67,9 +66,9 @@ client has selected another focus mode.
 The system SHALL allow a client to trigger a single autofocus cycle on demand for
 an autofocus-capable camera. On a camera running a fast-enough frame rate the
 trigger SHALL apply without reconfiguring the camera, SHALL support selecting the
-focus range and speed, and SHALL return the current focus state. Triggering autofocus on a camera
-that does not support it, or while a capture or recording is in progress, SHALL
-be rejected with a client error.
+focus range and speed, and SHALL return the current focus state. Triggering
+autofocus on a camera that does not support it, or while a capture or recording
+is in progress, SHALL be rejected with a client error.
 
 #### Scenario: Trigger autofocus without waiting
 
@@ -77,18 +76,6 @@ be rejected with a client error.
   a fast frame rate without requesting to wait
 - **THEN** the system starts a single autofocus cycle and returns the current
   focus state without reconfiguring the camera
-
-### Requirement: Autofocus trigger wait for settlement
-
-The client SHALL be able to request that the call wait until focus settles
-(focused or failed) up to a client-provided timeout; when the timeout elapses the
-call SHALL return the last observed focus state rather than failing.
-
-#### Scenario: Trigger autofocus and wait for settlement
-
-- **WHEN** a client triggers autofocus requesting to wait with a timeout
-- **THEN** the system blocks until the focus state is focused or failed, or until
-  the timeout elapses, and returns the resulting focus state
 
 #### Scenario: Trigger with focus range and speed
 
@@ -108,6 +95,17 @@ call SHALL return the last observed focus state rather than failing.
   progress
 - **THEN** the system rejects the request with a client error
 
+### Requirement: Autofocus trigger wait for settlement
+
+The client SHALL be able to request that the call wait until focus settles
+(focused or failed) up to a client-provided timeout; when the timeout elapses the
+call SHALL return the last observed focus state rather than failing.
+
+#### Scenario: Trigger autofocus and wait for settlement
+
+- **WHEN** a client triggers autofocus requesting to wait with a timeout
+- **THEN** the system blocks until the focus state is focused or failed, or until
+  the timeout elapses, and returns the resulting focus state
 
 ### Requirement: Autofocus AF-assist for slow frames
 
@@ -137,7 +135,6 @@ trigger SHALL be rejected.
   a long-exposure state
 - **THEN** the system rejects the request with a client error and leaves the
   camera unchanged
-
 
 ### Requirement: Autofocus trigger preserves focus mode
 
@@ -177,7 +174,6 @@ configuration file.
 
 - **WHEN** a client sets the refocus interval to zero
 - **THEN** the system stops performing periodic autofocus cycles
-
 
 ### Requirement: Periodic refocus suppression
 

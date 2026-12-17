@@ -62,7 +62,6 @@ slots.
   `dtoverlay=imx415` line is added, and unrelated `dtoverlay` lines remain
   untouched
 
-
 ### Requirement: Camera overlay slot suffix per platform
 
 On the Pi 5 (pisp) platform each overlay line SHALL carry the camera slot suffix
@@ -172,7 +171,6 @@ default mode without a bit depth (RAW10-only sensor).
 - **THEN** the generated camera entry declares the `imx415` overlay with no
   extra parameters and a 3840x2160 @ 15 fps default mode without a bit depth
 
-
 ### Requirement: IMX415 high-end board profile in the setup configurator
 
 When asked for a high-end board profile (Pi 5, 4-lane CAM1 port), the
@@ -237,7 +235,6 @@ restarts the service instead of exhausting the device.
 - **WHEN** the playbook installs the controller service
 - **THEN** the unit carries `MemoryHigh`, `MemoryMax`, and `MemorySwapMax` as a
   share of physical RAM, overridable per host
-
 
 ### Requirement: Memory cgroup enabled on Raspberry Pi
 
