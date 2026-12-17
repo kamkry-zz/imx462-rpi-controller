@@ -40,8 +40,8 @@ status line and its files), then restart the session.
    Add `[skip ci]` only when the local run already did everything the push pipeline would (krysdom-api
    `tools.local_ci` does). Isolated or parallel work: `$GT branch N slug --prefix feat|fix|chore|exp --worktree`,
    then rebase on the default branch and land with `git push origin HEAD:<default>` (fast-forward only).
-   **A PR is the absolute last resort:** only when the repo requires one (curriculumV and ha-blueprints
-   keep PR-only rulesets; in repo-settings only the owner may push to `main`), when the local gates cannot run, or when the user asks; record why with
+   **A PR is the absolute last resort:** only when the repo requires one (curriculumV, ha-blueprints and
+   imx462-rpi-controller keep PR-only rulesets; in repo-settings only the owner may push to `main`), when the local gates cannot run, or when the user asks; record why with
    `$GT ref N --kind decision`. PR branches are `<kind>/<N>-slug` (the hook blocks pushes / `gh pr create`
    from other non-default branches); PR descriptions say `Refs #N` (CI check `issue-link`), or
    `Part of #N` when several PRs share one issue (it never auto-closes).
