@@ -15,11 +15,7 @@ reported controls and advertise it in the camera capabilities payload. A camera
 that exposes autofocus controls SHALL report `supports_autofocus: true`; a camera
 that exposes a manual lens-position control SHALL report
 `supports_manual_focus: true` together with the achievable lens-position
-minimum, maximum, and default. Cameras without focus controls SHALL report both
-flags as false and SHALL NOT expose focus controls in the UI. When libcamera is
-unavailable, the system SHALL fall back to a static per-model catalog that marks
-the IMX708 as autofocus-capable and all other supported sensors as not
-autofocus-capable.
+minimum, maximum, and default.
 
 #### Scenario: Autofocus camera advertises support
 
@@ -29,12 +25,23 @@ autofocus-capable.
   `supports_manual_focus: true`, and the lens-position minimum, maximum, and
   default
 
+### Requirement: Cameras without focus controls
+
+Cameras without focus controls SHALL report both flags as false and SHALL NOT
+expose focus controls in the UI.
+
 #### Scenario: Non-autofocus camera advertises no support
 
 - **WHEN** a client requests the capabilities of a camera whose sensor reports no
   focus controls (e.g. IMX462/IMX290, IMX219)
 - **THEN** the payload reports `supports_autofocus: false` and
   `supports_manual_focus: false`
+
+### Requirement: Autofocus capability fallback
+
+When libcamera is unavailable, the system SHALL fall back to a static per-model
+catalog that marks the IMX708 as autofocus-capable and all other supported
+sensors as not autofocus-capable.
 
 #### Scenario: Capability fallback without hardware
 
@@ -59,22 +66,9 @@ client has selected another focus mode.
 The system SHALL allow a client to trigger a single autofocus cycle on demand for
 an autofocus-capable camera. On a camera running a fast-enough frame rate the
 trigger SHALL apply without reconfiguring the camera, SHALL support selecting the
-focus range and speed, and SHALL return the current focus state. The client SHALL
-be able to request that the call wait until focus settles (focused or failed) up
-to a client-provided timeout; when the timeout elapses the call SHALL return the
-last observed focus state rather than failing. An explicit trigger SHALL succeed
-even when the camera is in a long-exposure or manual state too slow for a focus
-sweep: unless the client disables it, the system SHALL run an **AF-assist** —
-temporarily switching to a fast, auto-exposure configuration, performing the
-sweep, locking focus at the achieved position, and restoring the previous
-exposure settings — and SHALL report in the response that the assist was used.
-The client SHALL be able to disable the assist, in which case a slow-frame
-trigger SHALL be rejected. An explicit trigger SHALL preserve the camera's
-pre-trigger focus mode: a one-shot while in manual mode SHALL re-lock focus
-(manual) at the achieved lens position, and a one-shot while in continuous mode
-SHALL resume continuous tracking (rather than silently downgrading to single
-autofocus). Triggering autofocus on a camera that does not support it, or while a
-capture or recording is in progress, SHALL be rejected with a client error.
+focus range and speed, and SHALL return the current focus state. Triggering
+autofocus on a camera that does not support it, or while a capture or recording
+is in progress, SHALL be rejected with a client error.
 
 #### Scenario: Trigger autofocus without waiting
 
@@ -82,12 +76,6 @@ capture or recording is in progress, SHALL be rejected with a client error.
   a fast frame rate without requesting to wait
 - **THEN** the system starts a single autofocus cycle and returns the current
   focus state without reconfiguring the camera
-
-#### Scenario: Trigger autofocus and wait for settlement
-
-- **WHEN** a client triggers autofocus requesting to wait with a timeout
-- **THEN** the system blocks until the focus state is focused or failed, or until
-  the timeout elapses, and returns the resulting focus state
 
 #### Scenario: Trigger with focus range and speed
 
@@ -101,6 +89,33 @@ capture or recording is in progress, SHALL be rejected with a client error.
 - **THEN** the system rejects the request with a client error and leaves the
   camera unchanged
 
+#### Scenario: Trigger during a capture or recording
+
+- **WHEN** a client triggers autofocus while a snapshot or recording is in
+  progress
+- **THEN** the system rejects the request with a client error
+
+### Requirement: Autofocus trigger wait for settlement
+
+The client SHALL be able to request that the call wait until focus settles
+(focused or failed) up to a client-provided timeout; when the timeout elapses the
+call SHALL return the last observed focus state rather than failing.
+
+#### Scenario: Trigger autofocus and wait for settlement
+
+- **WHEN** a client triggers autofocus requesting to wait with a timeout
+- **THEN** the system blocks until the focus state is focused or failed, or until
+  the timeout elapses, and returns the resulting focus state
+
+### Requirement: Autofocus AF-assist for slow frames
+
+An explicit trigger SHALL succeed even when the camera is in a long-exposure or
+manual state too slow for a focus sweep: unless the client disables it, the
+system SHALL run an **AF-assist** — temporarily switching to a fast,
+auto-exposure configuration, performing the sweep, locking focus at the achieved
+position, and restoring the previous exposure settings — and SHALL report in the
+response that the assist was used.
+
 #### Scenario: Trigger in a long-exposure state uses the assist
 
 - **WHEN** a client triggers autofocus while the camera is in a long-exposure or
@@ -109,6 +124,11 @@ capture or recording is in progress, SHALL be rejected with a client error.
   performs the sweep, locks focus at the achieved position, restores the previous
   exposure settings, and returns a result indicating the assist was used
 
+### Requirement: Autofocus AF-assist can be disabled
+
+The client SHALL be able to disable the AF-assist, in which case a slow-frame
+trigger SHALL be rejected.
+
 #### Scenario: Trigger with assist disabled in a long-exposure state
 
 - **WHEN** a client triggers autofocus with assist disabled while the camera is in
@@ -116,11 +136,12 @@ capture or recording is in progress, SHALL be rejected with a client error.
 - **THEN** the system rejects the request with a client error and leaves the
   camera unchanged
 
-#### Scenario: Trigger during a capture or recording
+### Requirement: Autofocus trigger preserves focus mode
 
-- **WHEN** a client triggers autofocus while a snapshot or recording is in
-  progress
-- **THEN** the system rejects the request with a client error
+An explicit trigger SHALL preserve the camera's pre-trigger focus mode: a
+one-shot while in manual mode SHALL re-lock focus (manual) at the achieved lens
+position, and a one-shot while in continuous mode SHALL resume continuous
+tracking (rather than silently downgrading to single autofocus).
 
 #### Scenario: Focus now from manual re-locks
 
@@ -140,13 +161,7 @@ autofocus-capable camera. When the interval is greater than zero, the system
 SHALL re-issue a single autofocus cycle at that interval in the background,
 independent of any connected client. A value of zero SHALL disable periodic
 refocus. The interval SHALL be runtime state and SHALL NOT be persisted to the
-configuration file. Periodic refocus SHALL be disabled while the camera is in
-manual focus mode (selecting manual SHALL zero the interval) and while the camera
-is in continuous focus mode. The system SHALL skip a scheduled autofocus cycle
-while a capture or recording is in progress and whenever the frame duration is
-too slow for a practical focus sweep (e.g. a long single-frame exposure), so
-refocus never interrupts a capture, overrides a manual lock, or toggles the
-exposure of a long-exposure session.
+configuration file.
 
 #### Scenario: Periodic refocus re-triggers autofocus
 
@@ -159,6 +174,16 @@ exposure of a long-exposure session.
 
 - **WHEN** a client sets the refocus interval to zero
 - **THEN** the system stops performing periodic autofocus cycles
+
+### Requirement: Periodic refocus suppression
+
+Periodic refocus SHALL be disabled while the camera is in manual focus mode
+(selecting manual SHALL zero the interval) and while the camera is in continuous
+focus mode. The system SHALL skip a scheduled autofocus cycle while a capture or
+recording is in progress and whenever the frame duration is too slow for a
+practical focus sweep (e.g. a long single-frame exposure), so refocus never
+interrupts a capture, overrides a manual lock, or toggles the exposure of a
+long-exposure session.
 
 #### Scenario: Refocus skipped during a long exposure
 

@@ -108,10 +108,7 @@ The system SHALL finalize an active recording when the camera is reconfigured
 configuration, return to continuous stream mode, or a snapshot) instead of
 discarding it: the encoder SHALL be stopped and the recorded stream remuxed to
 the configured container, falling back to the raw stream when no remuxer is
-available. Finalization SHALL also occur when a reconfigure fails after the
-encoder was stopped, and when the application shuts down. Remuxing SHALL NOT
-hold the camera lock, so live view and control operations continue while a
-recording is finalized. Stop-recording and shutdown SHALL report the final path.
+available.
 
 #### Scenario: Mode change while recording
 - **WHEN** a recording is active and a client changes the camera mode
@@ -123,6 +120,11 @@ recording is finalized. Stop-recording and shutdown SHALL report the final path.
   reconfigures the camera (e.g. `FrameDurationLimits`)
 - **THEN** the recording is finalized rather than silently dropped
 
+### Requirement: Recording finalized on failed reconfigure and shutdown
+Finalization SHALL also occur when a reconfigure fails after the encoder was
+stopped, and when the application shuts down. Stop-recording and shutdown SHALL
+report the final path.
+
 #### Scenario: Failed reconfigure while recording
 - **WHEN** a recording is active and the reconfigure fails (e.g. the requested
   mode cannot be configured)
@@ -132,6 +134,10 @@ recording is finalized. Stop-recording and shutdown SHALL report the final path.
 - **WHEN** the application shuts down while a recording is active
 - **THEN** the recording is finalized and the final path is logged
 
+### Requirement: Remux does not block the camera
+Remuxing SHALL NOT hold the camera lock, so live view and control operations
+continue while a recording is finalized.
+
 #### Scenario: Live view during finalization
 - **WHEN** a recording is finalized after a reconfigure
 - **THEN** live-view frames continue to be delivered while the remux runs
@@ -140,10 +146,8 @@ recording is finalized. Stop-recording and shutdown SHALL report the final path.
 The system SHALL report a recording that cannot start as a conflict (HTTP 409)
 with a short message naming the cause, SHALL log it as a single line without a
 traceback, and SHALL leave no empty recording file and no half-started encoder
-behind. When the current sensor mode exceeds what the hardware H.264 encoder
-supports (more than 8192 macroblocks per frame, about 1920x1080), the message
-SHALL say so and suggest a smaller mode. The live view, photo capture and later
-recording attempts SHALL be unaffected.
+behind. The live view, photo capture and later recording attempts SHALL be
+unaffected.
 
 #### Scenario: Recording in a mode the hardware encoder cannot handle
 - **WHEN** a client starts a recording while the camera runs 2304x1296 on a
@@ -156,4 +160,14 @@ recording attempts SHALL be unaffected.
 - **WHEN** the cause is removed (for example a smaller mode is selected) and the
   client starts a recording again
 - **THEN** the recording starts and is finalized normally
+
+### Requirement: Recording start failure message for unsupported encoder mode
+When the current sensor mode exceeds what the hardware H.264 encoder supports
+(more than 8192 macroblocks per frame, about 1920x1080), the HTTP 409 message
+for a recording that cannot start SHALL say so and suggest a smaller mode.
+
+#### Scenario: Mode exceeds hardware encoder limit
+- **WHEN** a recording cannot start because the current sensor mode exceeds 8192
+  macroblocks per frame
+- **THEN** the message says so and suggests a smaller mode
 
