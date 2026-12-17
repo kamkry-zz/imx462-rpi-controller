@@ -30,3 +30,4 @@ rules:
       `ansible-playbook -i ansible/inventory.ini ansible/playbook.yml`
   specs:
     - Update the owning capability under `openspec/specs/<capability>/`
+    - Keep each requirement body under 500 characters; put examples in scenarios
