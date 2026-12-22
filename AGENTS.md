@@ -16,7 +16,8 @@ Kamil or Ewa. Deploy to the Pis only what is merged.
 
 GitHub Issues are the **source of truth** for what is planned, running and
 finished in this repo. No AI session works without a tracked issue. Helper
-(stdlib + `gh`): `GT="python3 $HOME/gitRepos/repo-settings/tools/gh_track.py"`;
+(stdlib + `gh`): `GT="$HOME/gitRepos/repo-settings/tools/gh_track.py"`
+(set it in the same command that uses it; "permission denied" means repo-settings needs a `git pull`);
 protocol and stats reference: `~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`.
 
 **Once per machine and developer (also Ewa):** make sure the helper exists
