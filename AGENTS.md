@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Directives for OpenCode sessions in this repo. OpenSpec (`openspec/`) is the source
-of truth for planning; `openspec/project.md` holds the full stack/domain context.
+Directives for AI coding sessions in this repo. GitHub Issues own what is planned and its status;
+OpenSpec (`openspec/`) owns the specs and designs; `openspec/project.md` holds the full stack/domain context.
 
 ## Delivery in this repo: pull requests (HARD RULE)
 
@@ -286,9 +286,10 @@ checks them and that Claude Code is new enough for the current models.
   - `_native_ae_step` must never block on the camera lock (it would stall the AF-assist).
 - White balance: `AwbEnable` toggle + `ColourTemperature` (Kelvin). `ColourGains`
   is ignored while AWB is on — always set `AwbEnable` alongside manual WB.
-- `ExposureTime` must be paired with `FrameDurationLimits = (max(shutter, 1/60s),
-  max(shutter, 1/60s))` so fast shutters keep 60 fps; reset to `(1/60s, 1/60s)`
-  when Auto Exposure is re-enabled.
+- `ExposureTime` must be paired with `FrameDurationLimits = (max(shutter, min_frame),
+  max(shutter, min_frame))`, reset to `(min_frame, min_frame)` when Auto Exposure is
+  re-enabled. `min_frame` is the active mode's minimum frame duration
+  (see "Min frame duration is per-mode" above; 1/60 s only on 60 fps modes).
 - **Single-frame capture mode** (`PUT /api/cameras/{id}/stream-mode`): switches
   between continuous MJPEG live view and an at-rest single-shot mode (MJPEG
   encoder torn down). `POST /api/cameras/{id}/snapshot` takes one still at the
