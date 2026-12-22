@@ -283,6 +283,10 @@ checks them and that Claude Code is new enough for the current models.
   - Before the first configure libcamera reports a placeholder `ExposureTime` maximum
     (66.7 ms on a real imx290; 115 s afterwards), so the limits are read again once the
     camera runs. Seen on `raspberrypi-zero-2w-1`, 2026-12-22.
+  - Set `day_max_gain: 16.0` for the IMX708 **wide** in dim rooms (its tuning allows 16).
+    With the default 8 it enters night before it has learned the scene and falls back to
+    the tuning file's Lux calibration, which is too bright for `imx708_wide`: mean
+    brightness 164 instead of 121 on `raspberrypi-5-2`, 2026-12-22.
   - `_native_ae_step` must never block on the camera lock (it would stall the AF-assist).
 - White balance: `AwbEnable` toggle + `ColourTemperature` (Kelvin). `ColourGains`
   is ignored while AWB is on — always set `AwbEnable` alongside manual WB.
