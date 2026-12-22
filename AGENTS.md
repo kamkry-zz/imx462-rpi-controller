@@ -267,6 +267,17 @@ developer machine; `doctor` checks it.
   (Off / 50 Hz / 60 Hz) filters the shutter list to mains-safe speeds (multiples
   of 1/100 s for 50 Hz, 1/120 s for 60 Hz) AND sets the real
   `AeFlickerPeriod` control (0 / 10000 / 8333 µs).
+- **Native auto-exposure** (opt-in, `native_auto_exposure`, off by default; logic in
+  `camera/native_ae.py`, pilot in `docs/native-auto-exposure-pilot.md`). Facts read from
+  the Raspberry Pi libcamera sources (0.5.2 and 0.7.2, same on vc4 and pisp):
+  - The upper `FrameDurationLimits` entry caps AE's shutter. **No control caps the gain**;
+    AE's own ceilings are in the tuning file's exposure mode (imx290: 60 ms, gain 8), so AE
+    alone can never do long exposures.
+  - Do not use `AeExposureMode` as a shutter cap: imx290's `short` allows 120 ms.
+  - `AeFlickerPeriod` does nothing unless `AeFlickerMode` is 1 (manual).
+  - libcamera keeps its AE state across a reconfigure: leaving a manual exposure needs an
+    explicit `AeEnable: true`, dropping the key is not enough.
+  - `_native_ae_step` must never block on the camera lock (it would stall the AF-assist).
 - White balance: `AwbEnable` toggle + `ColourTemperature` (Kelvin). `ColourGains`
   is ignored while AWB is on — always set `AwbEnable` alongside manual WB.
 - `ExposureTime` must be paired with `FrameDurationLimits = (max(shutter, 1/60s),

@@ -33,6 +33,10 @@ imx462_config:
         height: 1080
         bit_depth: 12                        # RAW10/RAW12 (imx290 only)
         framerate: 60
+      # Opt-in auto-exposure on the Pi; all keys are in config.example.yaml.
+      # native_auto_exposure:
+      #   enabled: true
+      #   flicker_period_us: 10000           # 50 Hz mains
     # Hybrid: a Raspberry Pi Camera Module 3 (Wide) on cam1.
     - id: 1
       name: "cam1"

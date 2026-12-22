@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ConfigError(Exception):
@@ -31,12 +31,27 @@ class DefaultMode(BaseModel):
     framerate: int = 60
 
 
+class NativeAutoExposureConfig(BaseModel):
+    """Opt-in auto-exposure on the Pi (see camera/native_ae.py). Off by default."""
+
+    enabled: bool = False
+    # Day: libcamera's own AE with this shutter cap and gain limit.
+    day_max_exposure_us: int = Field(default=33_333, ge=1_000, le=120_000)
+    day_max_gain: float = Field(default=8.0, ge=1.0, le=64.0)
+    # Night: long exposures. 1 s is the ceiling so light changes are still noticed.
+    night_max_exposure_us: int = Field(default=500_000, ge=1_000, le=1_000_000)
+    night_max_gain: float = Field(default=16.0, ge=1.0, le=64.0)
+    exposure_value: float = Field(default=0.0, ge=-3.0, le=3.0)  # brightness trim (EV)
+    flicker_period_us: int = Field(default=0, ge=0, le=20_000)  # 10000 = 50 Hz mains, 0 = off
+
+
 class CameraConfig(BaseModel):
     id: int
     name: str
     overlay: str = "imx290"  # device-tree overlay driving this sensor (imx290/imx708/...)
     overlay_params: str = ""  # extra dtoverlay parameters (e.g. clock-frequency=74250000)
     default_mode: DefaultMode | None = None  # per-camera mode override (falls back to global)
+    native_auto_exposure: NativeAutoExposureConfig = NativeAutoExposureConfig()
 
 
 class CaptureConfig(BaseModel):

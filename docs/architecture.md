@@ -73,6 +73,7 @@ flowchart TB
 | FastAPI app | REST API, static frontend, MJPEG, WebSocket, assets | FastAPI, uvicorn |
 | Camera workers | One per camera; photo/video capture, mode/flip, exposure/ISO/WB, per-sensor capability discovery, autofocus | Picamera2, thread-per-camera |
 | Autofocus | Camera Module 3 (imx708) VCM: capability discovery, single/continuous/manual focus, periodic refocus, focus-state feedback. Lens position is in dioptres (0 = infinity) | libcamera `AfMode`/`AfTrigger`/`LensPosition`/`AfState` |
+| Native auto-exposure (opt-in) | libcamera AE by day with a shutter cap and gain limit, `Lux`-driven long exposures at night; decision logic in `camera/native_ae.py` | libcamera `AeEnable`/`FrameDurationLimits`/`Lux` |
 | MJPEG fan-out | Persistent `lores` MJPEG encoder + feed thread → per-client queues | MJPEGEncoder, threading |
 | Settings poll | Read current gain/exposure via `capture_metadata()` for the status payload | background thread |
 | Assets | List/download/delete captured media with metadata | `FileResponse`, traversal-safe |
@@ -102,6 +103,13 @@ flowchart TB
   `FrameDurationLimits`.
 - **Controls** (`set_controls`) are applied at runtime; only mode changes
   (`configure_mode`) and flip (`set_flip`) reconfigure (aborting the in-flight frame).
+- **Native auto-exposure** (off by default) is driven by the metadata thread: each frame's
+  shutter, gain and `Lux` go through a pure state machine whose decisions are applied as
+  runtime controls. Only leaving a long, clearly too bright exposure reconfigures, at most
+  once a minute. The step skips a frame rather than wait for the camera lock (an AF-assist
+  holds it while it needs the metadata thread), and pauses during a recording. While it is
+  on, exposure writes from outside get a 409 and `/settings` reports
+  `exposure_owner: "controller"`.
 - **Autofocus** (sensors with a VCM actuator, e.g. the IMX708) is applied at
   runtime like other controls: `AfMode`/`LensPosition`/`AfRange`/`AfSpeed` persist
   across reconfigures, but the one-shot `AfTrigger` is a transient command and is
@@ -149,6 +157,8 @@ flowchart TB
   manual lens position, refocus interval) and `/focus/trigger` (single autofocus,
   optional wait) → camera worker → libcamera AF controls; state returned inline and
   pushed over the WebSocket. Non-actuator sensors report focus unsupported (409).
+- **Auto-exposure**: client → REST `/api/cameras/{id}/auto-exposure` (GET state, limits and
+  counters; PUT `enabled` and limits, not persisted) → camera worker.
 - **Assets**: browser → REST → media dir (list/download/delete; video is remuxed
   `.h264` → `.mp4` on stop).
 - **Telemetry**: app → MQTT broker (events/status/metrics) and app → OTLP
