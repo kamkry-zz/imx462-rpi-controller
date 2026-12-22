@@ -494,7 +494,8 @@ def _read_ae_tuning(picam2: Any) -> AeTuning | None:
     try:
         model = picam2.camera_properties["Model"]
         return parse_tuning(picam2.load_tuning_file(f"{model}.json"))
-    except Exception as exc:  # noqa: BLE001 - optional data, any failure means "unknown"
+    except Exception as exc:  # noqa: BLE001
+        # Optional data: any failure means "unknown".
         logger.debug("AE tuning not readable: %s", exc)
         return None
 

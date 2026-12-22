@@ -281,7 +281,8 @@ def _at_night(ae, lux=DUSK):
     decision = None
     for i in range(6):
         decision = decision or ae.observe(_sample(33_333, ae.describe()["effective"]["day_max_gain"], lux), i * 0.2)
-    assert decision is not None and decision.state == "night"
+    assert decision is not None
+    assert decision.state == "night"
     return decision
 
 
@@ -485,7 +486,8 @@ def test_enabled_in_config_starts_with_day_controls(make_worker):
     controls = fake.config["controls"]
     assert controls["AeEnable"] is True
     assert controls["FrameDurationLimits"] == (16_667, 33_333)
-    assert "FrameRate" not in controls and "ExposureTime" not in controls
+    assert "FrameRate" not in controls
+    assert "ExposureTime" not in controls
 
 
 def test_unsupported_camera_leaves_the_mode_off(make_worker):
@@ -660,7 +662,8 @@ def test_autofocus_assist_at_night_restores_the_night_exposure(capture_config):
 
     assert (state["assisted"], state["af_state"]) == (True, "focused")
     assert fake.configure_count == count + 2
-    assert configs[0]["AeEnable"] is True and "ExposureTime" not in configs[0]
+    assert configs[0]["AeEnable"] is True
+    assert "ExposureTime" not in configs[0]
     assert configs[1]["ExposureTime"] == stored["ExposureTime"]
     assert worker._controls == stored
     assert worker.native_ae_state()["state"] == "night"
