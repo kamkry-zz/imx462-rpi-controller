@@ -280,6 +280,9 @@ checks them and that Claude Code is new enough for the current models.
   - `AeFlickerPeriod` does nothing unless `AeFlickerMode` is 1 (manual).
   - libcamera keeps its AE state across a reconfigure: leaving a manual exposure needs an
     explicit `AeEnable: true`, dropping the key is not enough.
+  - Before the first configure libcamera reports a placeholder `ExposureTime` maximum
+    (66.7 ms on a real imx290; 115 s afterwards), so the limits are read again once the
+    camera runs. Seen on `raspberrypi-zero-2w-1`, 2026-12-22.
   - `_native_ae_step` must never block on the camera lock (it would stall the AF-assist).
 - White balance: `AwbEnable` toggle + `ColourTemperature` (Kelvin). `ColourGains`
   is ignored while AWB is on — always set `AwbEnable` alongside manual WB.
