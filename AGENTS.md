@@ -69,13 +69,15 @@ status line and its files), then restart the session.
 
 ## Subagent models
 
-Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
-model explicitly (`opus`) when delegating design trade-offs, open-ended incident
-or hardware debugging, changes that risk data loss or lockout, or code review.
-Everything else uses the default, including scoped checks of one service or diff
-and rollout checks; retry on `opus` only if the default model gets stuck.
-`gh_track install` sets the default (Sonnet, Explore on Haiku) on every
-developer machine; `doctor` checks it.
+Subagents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`), Explore to Haiku.
+When delegating design trade-offs, open-ended incident or hardware debugging,
+changes that risk data loss or lockout, or code review, pass the model `opus`
+and effort `high` explicitly. Everything else uses the defaults (no model, no
+effort), including scoped checks of one service or diff and rollout checks;
+retry on `opus` only if the default model gets stuck. Name models by alias
+(`opus`, `sonnet`, `haiku`), not by version, so new releases apply by themselves.
+`gh_track install` sets the defaults on every developer machine; `doctor`
+checks them and that Claude Code is new enough for the current models.
 
 ## Hardware (hard-won — do not re-derive)
 - The Inno Maker IMX462 is driven via the **`imx290`** overlay, not `imx462`:
