@@ -16,7 +16,8 @@ Kamil or Ewa. Deploy to the Pis only what is merged.
 
 GitHub Issues are the **source of truth** for what is planned, running and
 finished in this repo. No AI session works without a tracked issue. Helper
-(stdlib + `gh`): `GT="python3 $HOME/gitRepos/repo-settings/tools/gh_track.py"`;
+(stdlib + `gh`): `GT="$HOME/gitRepos/repo-settings/tools/gh_track.py"`
+(set it in the same command that uses it; "permission denied" means repo-settings needs a `git pull`);
 protocol and stats reference: `~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`.
 
 **Once per machine and developer (also Ewa):** make sure the helper exists
@@ -69,13 +70,15 @@ status line and its files), then restart the session.
 
 ## Subagent models
 
-Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
-model explicitly (`opus`) when delegating design trade-offs, open-ended incident
-or hardware debugging, changes that risk data loss or lockout, or code review.
-Everything else uses the default, including scoped checks of one service or diff
-and rollout checks; retry on `opus` only if the default model gets stuck.
-`gh_track install` sets the default (Sonnet, Explore on Haiku) on every
-developer machine; `doctor` checks it.
+Subagents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`), Explore to Haiku.
+When delegating design trade-offs, open-ended incident or hardware debugging,
+changes that risk data loss or lockout, or code review, pass the model `opus`
+and effort `high` explicitly. Everything else uses the defaults (no model, no
+effort), including scoped checks of one service or diff and rollout checks;
+retry on `opus` only if the default model gets stuck. Name models by alias
+(`opus`, `sonnet`, `haiku`), not by version, so new releases apply by themselves.
+`gh_track install` sets the defaults on every developer machine; `doctor`
+checks them and that Claude Code is new enough for the current models.
 
 ## Hardware (hard-won — do not re-derive)
 - The Inno Maker IMX462 is driven via the **`imx290`** overlay, not `imx462`:
