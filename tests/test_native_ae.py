@@ -490,6 +490,29 @@ def test_enabled_in_config_starts_with_day_controls(make_worker):
     assert "ExposureTime" not in controls
 
 
+class PlaceholderLimitsPicamera2(NativePicamera2):
+    """Like the real imx290: the true shutter maximum appears only after configure."""
+
+    def __init__(self, camera_num=None):
+        super().__init__(camera_num)
+        self.camera_controls["ExposureTime"] = (14, 66_666, 20_000)
+
+    def configure(self, config):
+        super().configure(config)
+        self.camera_controls["ExposureTime"] = (14, 115_686_258, 20_000)
+
+
+def test_enabled_in_config_uses_the_running_cameras_shutter_limit(make_worker):
+    worker, fake = make_worker(PlaceholderLimitsPicamera2())
+    worker.configure_mode(MODE_60)
+    state = worker.native_ae_state()
+    assert state["effective"]["night_max_exposure_us"] == 500_000
+    assert state["state"] == "day"
+    _go_night(worker, lux=0.1)
+    assert worker._controls["ExposureTime"] > 66_666
+    assert fake.configure_count >= 1
+
+
 def test_unsupported_camera_leaves_the_mode_off(make_worker):
     worker, _fake = make_worker(FakePicamera2())
     assert worker.native_ae_state()["enabled"] is False

@@ -681,7 +681,8 @@ class CameraWorker:
                 _finalize_recording(raw_path, self._video_format, wait=False)
             if self._started:
                 self._picam2.stop()
-            if self._native_ae is not None and mode != self._mode:
+            new_mode = mode != self._mode
+            if self._native_ae is not None and new_mode:
                 # New frame-time floor and sensitivity: start again from day.
                 self._native_ae.rebase(self._native_ae_bounds(mode))
                 self._store_native_controls(self._native_ae.controls())
@@ -724,6 +725,10 @@ class CameraWorker:
             self._picam2.start()
             self._started = True
             self._mode = mode
+            if self._native_ae is not None and new_mode:
+                # Until its first configure, libcamera reports a placeholder shutter
+                # maximum (66.7 ms on the imx290), which would cap the night exposure.
+                self._native_ae.rebase(self._native_ae_bounds(mode))
             logger.info("Camera %s configured: %s", self._name, mode)
             if self._subscribers:
                 self._ensure_stream_encoder()
