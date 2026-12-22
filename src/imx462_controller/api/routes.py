@@ -73,6 +73,18 @@ class FocusRequest(BaseModel):
     refocus_interval_seconds: float | None = Field(default=None, ge=0)
 
 
+class AutoExposureRequest(BaseModel):
+    """Omitted limits keep their current value; ranges: ``NativeAutoExposureConfig``."""
+
+    enabled: bool
+    day_max_exposure_us: int | None = None
+    day_max_gain: float | None = None
+    night_max_exposure_us: int | None = None
+    night_max_gain: float | None = None
+    exposure_value: float | None = None
+    flicker_period_us: int | None = None
+
+
 def _manager(request: Request) -> CameraManager:
     return request.app.state.camera_manager
 
@@ -170,6 +182,32 @@ def set_controls(camera_id: int, body: ControlsRequest, request: Request):
         raise HTTPException(status_code=422, detail=f"Invalid controls: {exc}")
     _mqtt(request).publish_event("controls_set", camera_id=camera_id, controls=body.controls)
     return {"ok": True, "camera_id": camera_id, "controls": body.controls}
+
+
+@router.get("/cameras/{camera_id}/auto-exposure", responses=_CAMERA_ERROR_RESPONSES)
+def get_auto_exposure(camera_id: int, request: Request):
+    manager = _manager(request)
+    try:
+        worker = manager.get_worker(camera_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Camera {camera_id} not found")
+    return worker.native_ae_state()
+
+
+@router.put("/cameras/{camera_id}/auto-exposure", responses=_CAMERA_ERROR_RESPONSES)
+def set_auto_exposure(camera_id: int, body: AutoExposureRequest, request: Request):
+    manager = _manager(request)
+    changes = body.model_dump(exclude_none=True)
+    try:
+        state = manager.set_native_ae(camera_id, changes)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Camera {camera_id} not found")
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid auto-exposure limits: {exc}")
+    _mqtt(request).publish_event("auto_exposure_set", camera_id=camera_id, **changes)
+    return {"ok": True, "camera_id": camera_id, **state}
 
 
 @router.put("/cameras/{camera_id}/flip", responses=_CAMERA_ERROR_RESPONSES)

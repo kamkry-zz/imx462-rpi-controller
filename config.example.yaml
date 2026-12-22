@@ -21,6 +21,16 @@ cameras:
       height: 1080
       bit_depth: 12                       # RAW10 or RAW12 (imx290 only)
       framerate: 60
+    # Opt-in auto-exposure on the Pi: libcamera AE by day, long exposures at
+    # night. While on, external exposure writes are rejected (409).
+    native_auto_exposure:
+      enabled: false
+      day_max_exposure_us: 33333          # shutter cap; raised to 1/framerate if lower
+      day_max_gain: 8.0                   # reaching it starts the night state
+      night_max_exposure_us: 500000       # at most 1000000 (1 s)
+      night_max_gain: 16.0
+      exposure_value: 0.0                 # brightness trim in EV (-3..3)
+      flicker_period_us: 0                # 10000 for 50 Hz mains, 8333 for 60 Hz
   # Hybrid setup: a Raspberry Pi Camera Module 3 (Wide) on cam1.
   - id: 1
     name: "cam1"

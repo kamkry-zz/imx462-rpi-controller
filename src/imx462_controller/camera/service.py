@@ -25,8 +25,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..config import AppConfig, CaptureConfig
+from ..config import AppConfig, CaptureConfig, NativeAutoExposureConfig
 from ..otel import get_tracer
+from .native_ae import (
+    EXPOSURE_CONTROLS,
+    FLICKER_OFF,
+    REQUIRED_CONTROLS,
+    AeBounds,
+    AeTuning,
+    NativeAutoExposure,
+    parse_tuning,
+)
 
 logger = logging.getLogger(__name__)
 tracer = get_tracer("imx462_controller.camera")
@@ -476,6 +485,21 @@ def read_capabilities(picam2: Any, default_mode: CameraMode | None = None) -> Ca
     return caps
 
 
+def _read_ae_tuning(picam2: Any) -> AeTuning | None:
+    """AE ceilings from the installed tuning file (``None`` when unreadable).
+
+    ``Picamera2.load_tuning_file`` picks the vc4 or pisp directory itself, so a
+    vendor tuning installed over the stock file is read too.
+    """
+    try:
+        model = picam2.camera_properties["Model"]
+        return parse_tuning(picam2.load_tuning_file(f"{model}.json"))
+    except Exception as exc:  # noqa: BLE001
+        # Optional data: any failure means "unknown".
+        logger.debug("AE tuning not readable: %s", exc)
+        return None
+
+
 def _modes_for_model(model: str, default_mode: CameraMode | None = None) -> list[CameraMode]:
     for key, modes in _MODEL_MODES.items():
         if model and key in model.lower():
@@ -549,6 +573,7 @@ class CameraWorker:
         encoder_factory: Any = None,
         mjpeg_encoder_factory: Any = None,
         fallback_capabilities: CameraCapabilities | None = None,
+        native_auto_exposure: NativeAutoExposureConfig | None = None,
     ) -> None:
         self._id = camera_id
         self._name = name
@@ -585,6 +610,12 @@ class CameraWorker:
         self._focus_speed: str | None = None
         self._refocus_interval: float = 0.0
         self._refocus_due: float = 0.0
+        # Native auto-exposure (opt-in). ``_native_ae`` is None while it is off.
+        self._native_ae_config = native_auto_exposure or NativeAutoExposureConfig()
+        self._native_ae: NativeAutoExposure | None = None
+        self._pre_native_controls: dict[str, Any] = {}
+        if self._native_ae_config.enabled:
+            self._start_native_ae_from_config()
         self._metadata: dict[str, Any] = {}
         self._metadata_lock = threading.Lock()
         self._metadata_stop = threading.Event()
@@ -650,6 +681,10 @@ class CameraWorker:
                 _finalize_recording(raw_path, self._video_format, wait=False)
             if self._started:
                 self._picam2.stop()
+            if self._native_ae is not None and mode != self._mode:
+                # New frame-time floor and sensitivity: start again from day.
+                self._native_ae.rebase(self._native_ae_bounds(mode))
+                self._store_native_controls(self._native_ae.controls())
             lw, lh = _lores_size(mode.width, mode.height)
             controls = dict(self._controls)
             if controls.get("AeEnable"):
@@ -721,6 +756,8 @@ class CameraWorker:
         low-framerate sensor such as the imx415 at ~15 fps.
         """
         with self._lock, tracer.start_as_current_span("camera.set_controls"):
+            if self._native_ae is not None and not EXPOSURE_CONTROLS.isdisjoint(controls):
+                raise RuntimeError(self._native_ae_conflict())
             normalized = _sanitize_controls(controls)
             if not normalized:
                 return
@@ -738,6 +775,158 @@ class CameraWorker:
             else:
                 self._picam2.set_controls(normalized)
             logger.info("Camera %s controls set: %s", self._name, normalized)
+
+    # -- native auto-exposure ---------------------------------------------------
+
+    def _native_ae_conflict(self) -> str:
+        return (
+            f"Camera {self._name} controls its own exposure (native auto-exposure is on); "
+            f"turn it off with PUT /api/cameras/{self._id}/auto-exposure first"
+        )
+
+    def _native_ae_supported(self) -> bool:
+        controls = getattr(self._picam2, "camera_controls", None) or {}
+        return REQUIRED_CONTROLS.issubset(controls)
+
+    def _native_ae_bounds(self, mode: CameraMode | None) -> AeBounds:
+        caps = (self._capabilities or self._fallback_capabilities or CameraCapabilities()).copy()
+        controls = getattr(self._picam2, "camera_controls", None) or {}
+        _apply_control_bounds(caps, controls)
+        return AeBounds(
+            min_frame_us=_min_frame_us(mode),
+            gain_min=caps.gain_min,
+            gain_max=caps.gain_max,
+            exposure_max_us=caps.exposure_max_us,
+            optional_controls=frozenset(controls),
+            tuning=_read_ae_tuning(self._picam2),
+        )
+
+    def _start_native_ae_from_config(self) -> None:
+        """Enable the mode from ``config.yaml`` before the camera is first started."""
+        if not self._native_ae_supported():
+            logger.warning(
+                "Camera %s: native auto-exposure is not supported, leaving it off", self._name
+            )
+            return
+        self._native_ae = NativeAutoExposure(
+            self._native_ae_config, self._native_ae_bounds(self._default_mode)
+        )
+        self._store_native_controls(self._native_ae.controls())
+
+    def _store_native_controls(self, controls: dict[str, Any]) -> None:
+        """Replace the stored exposure controls (a reconfigure re-bakes them)."""
+        for key in EXPOSURE_CONTROLS:
+            self._controls.pop(key, None)
+        self._controls.update(controls)
+
+    def set_native_ae(self, changes: dict[str, Any]) -> dict[str, Any]:
+        """Turn native auto-exposure on/off or change its limits (not persisted).
+
+        Raises ``ValueError`` for invalid limits and ``RuntimeError`` when the
+        camera cannot do it now. Applying it restarts the camera once.
+        """
+        with self._lock, tracer.start_as_current_span("camera.set_native_ae"):
+            config = NativeAutoExposureConfig.model_validate(
+                {**self._native_ae_config.model_dump(), **changes}
+            )
+            if self._recording:
+                raise RuntimeError(
+                    f"Camera {self._name} is recording; stop it before changing auto-exposure"
+                )
+            if config.enabled:
+                self._enable_native_ae(config)
+            elif self._native_ae is not None:
+                self._disable_native_ae()
+            self._native_ae_config = config
+            return self.native_ae_state()
+
+    def _enable_native_ae(self, config: NativeAutoExposureConfig) -> None:
+        if not self._native_ae_supported():
+            raise RuntimeError(f"Camera {self._name} does not support native auto-exposure")
+        if self._native_ae is None:
+            self._pre_native_controls = dict(self._controls)
+        elif config == self._native_ae_config:
+            return
+        self._native_ae = NativeAutoExposure(
+            config, self._native_ae_bounds(self._mode or self._default_mode)
+        )
+        self._store_native_controls(self._native_ae.controls())
+        self._apply_native_restart()
+        logger.info("Camera %s native auto-exposure on: %s", self._name, config)
+
+    def _disable_native_ae(self) -> None:
+        """Give the exposure back exactly as it was before the mode was enabled."""
+        previous = self._pre_native_controls
+        self._native_ae = None
+        self._pre_native_controls = {}
+        # libcamera keeps its own AE state across a reconfigure, so every value
+        # the mode has set needs an explicit replacement, not just removal.
+        defaults = {"AeEnable": True, "ExposureValue": 0.0, "AeFlickerMode": FLICKER_OFF}
+        restored = {
+            key: previous.get(key, default)
+            for key, default in defaults.items()
+            if key in previous or key == "AeEnable" or key in self._controls
+        }
+        for key in (*EXPOSURE_CONTROLS, "AeFlickerPeriod"):
+            if key in previous:
+                restored[key] = previous[key]
+        self._controls.pop("AeFlickerPeriod", None)
+        self._store_native_controls(restored)
+        if self._started:
+            self._apply_native_restart()
+        logger.info("Camera %s native auto-exposure off", self._name)
+
+    def _apply_native_restart(self) -> None:
+        if self._started and self._mode is not None:
+            self.configure_mode(self._mode)
+        else:
+            self._ensure_started()
+
+    def native_ae_state(self) -> dict[str, Any]:
+        """Configuration and live state of native auto-exposure."""
+        ae = self._native_ae
+        config = self._native_ae_config.model_dump(exclude={"enabled"})
+        return {
+            "supported": self._native_ae_supported(),
+            "enabled": ae is not None,
+            "config": config,
+            **(ae.describe() if ae is not None else {"state": "off"}),
+        }
+
+    def _native_ae_step(self, metadata: dict[str, Any]) -> None:
+        """Let the day/night logic react to one frame (metadata thread only).
+
+        Never waits for the camera lock: an autofocus assist holds it for seconds
+        while it depends on this thread to read the focus state.
+        """
+        if self._native_ae is None or not self._lock.acquire(timeout=0.05):
+            return
+        try:
+            ae = self._native_ae
+            if ae is None or not self._started or self._recording:
+                return
+            state = ae.state
+            decision = ae.observe(metadata, time.monotonic())
+            if decision is None:
+                return
+            self._store_native_controls(decision.controls)
+            if decision.restart and self._mode is not None:
+                self.configure_mode(self._mode)
+            else:
+                self._picam2.set_controls(decision.controls)
+            # Only day/night changes reach the console: the journal is small.
+            logger.log(
+                logging.DEBUG if decision.state == state else logging.INFO,
+                "Camera %s auto-exposure %s (restart=%s): %s",
+                self._name,
+                decision.state,
+                decision.restart,
+                decision.controls,
+            )
+        except Exception as exc:  # noqa: BLE001 - must not kill the metadata thread
+            logger.warning("Camera %s auto-exposure step failed: %s", self._name, exc)
+        finally:
+            self._lock.release()
 
     def supports_autofocus(self) -> bool:
         """True when the sensor exposes autofocus controls (static fallback or live)."""
@@ -1123,6 +1312,11 @@ class CameraWorker:
             settings["focus_stale"] = stale
             if stale:
                 settings["af_state"] = None
+        ae = self._native_ae
+        if ae is not None:
+            # Tells external exposure tuners (cat-watcher) to leave this camera alone.
+            settings["exposure_owner"] = "controller"
+            settings["auto_exposure_state"] = ae.state
         return settings
 
     def _metadata_loop(self) -> None:
@@ -1159,6 +1353,8 @@ class CameraWorker:
                 if "LensPosition" in md:
                     settings["lens_position"] = float(md["LensPosition"])
                 self._metadata = settings
+            # Outside the metadata lock: snapshots take the camera lock first.
+            self._native_ae_step(md)
 
     def _teardown_encoders(self) -> Path | None:
         """Stop all encoders; return the raw recording path for finalization."""
@@ -1218,6 +1414,8 @@ class CameraWorker:
         so the first frame captured is already at the requested exposure.
         """
         with self._lock, tracer.start_as_current_span("camera.capture_snapshot"):
+            if self._native_ae is not None:
+                raise RuntimeError(self._native_ae_conflict())
             self._ensure_started()
             import numpy as np
             from PIL import Image
@@ -1527,6 +1725,7 @@ class CameraManager:
                     fallback_capabilities=_capabilities_for_model(
                         self._model_for(camera_id), default_mode
                     ),
+                    native_auto_exposure=cam.native_auto_exposure,
                 )
                 self._workers[camera_id] = worker
             return self._workers[camera_id]
@@ -1567,6 +1766,10 @@ class CameraManager:
     def set_controls(self, camera_id: int, controls: dict[str, Any]) -> None:
         worker = self.get_worker(camera_id)
         self._executor.submit(worker.set_controls, controls).result()
+
+    def set_native_ae(self, camera_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        worker = self.get_worker(camera_id)
+        return self._executor.submit(worker.set_native_ae, changes).result()
 
     def set_flip(self, camera_id: int, hflip: bool, vflip: bool) -> None:
         worker = self.get_worker(camera_id)
