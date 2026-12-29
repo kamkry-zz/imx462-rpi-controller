@@ -49,7 +49,7 @@ PACKAGE = "imx462_controller"
 MAX_ATTEMPTS = 3
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_FILES = 64
-PATH_RE = re.compile(r"^imx462_controller/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.(?:py|js|css|html)$")
+PATH_RE = re.compile(r"^imx462_controller/(?:\w+/)*\w+\.(?:py|js|css|html)$", re.ASCII)
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 VERSION_RE = re.compile(r"^[A-Za-z0-9.+_-]{1,64}$")
@@ -59,7 +59,8 @@ JPEG_START = b"\xff\xd8"
 
 @dataclass(frozen=True)
 class Config:
-    base_url: str = "http://iot-registry.k3s/ota/v1"
+    # LAN-only device API; integrity comes from the HMAC signature, not from TLS.
+    base_url: str = "http://iot-registry.k3s/ota/v1"  # NOSONAR
     app: str = APP
     key_file: Path = Path("/etc/imx462-ota/ota.key")
     requires_file: Path = Path("/etc/imx462-ota/requires.sha256")

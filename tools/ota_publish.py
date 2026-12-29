@@ -147,6 +147,7 @@ def load_env() -> dict[str, str]:
 def _context() -> ssl.SSLContext:
     """System trust (public Keycloak) plus the cluster CA (iot-registry.k3s)."""
     ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     try:  # pyenv/python.org builds on macOS may ship without system roots
         import certifi
         ctx.load_verify_locations(cafile=certifi.where())

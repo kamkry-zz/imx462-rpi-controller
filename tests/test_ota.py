@@ -196,8 +196,10 @@ def test_dead_controller_can_be_repaired_by_a_release(world):
 def test_recording_postpones_the_update(world):
     world.recording = True
     ok, message = world.check()
-    assert not ok and "recording" in message
-    assert world.restarts == 0 and world.running == 0
+    assert not ok
+    assert "recording" in message
+    assert world.restarts == 0
+    assert world.running == 0
 
 
 def test_crash_loop_ends_in_rollback(world):
@@ -278,7 +280,8 @@ def _path(value):
 def test_unfit_release_is_refused(world, change, reason):
     world.release(1, change=change)
     ok, message = world.check()
-    assert not ok and reason in message
+    assert not ok
+    assert reason in message
     assert world.restarts == 0
     assert world.reports[-1]["event"] == "failed"
 
@@ -292,14 +295,16 @@ def test_wrong_signature_is_refused(world):
 def test_missing_key_is_refused(world):
     world.cfg.key_file.unlink()
     ok, message = world.check()
-    assert not ok and "no usable key" in message
+    assert not ok
+    assert "no usable key" in message
 
 
 def test_damaged_download_is_refused(world):
     sha = hashlib.sha256(FILES[1][1]).hexdigest()
     world.blobs[sha] = b"print('no')\n"
     ok, message = world.check()
-    assert not ok and "hash_mismatch" in message
+    assert not ok
+    assert "hash_mismatch" in message
     assert list((world.cfg.state_dir / "releases").glob("*")) == []
 
 
@@ -308,7 +313,8 @@ def test_reports_wait_for_the_registry(world):
         ota.queue_report(state, 1, "rolled_back", "x")
     world.registry_up = False
     ok, message = world.check()
-    assert not ok and "not reachable" in message
+    assert not ok
+    assert "not reachable" in message
     world.registry_up = True
     world.check()
     assert world.events()[0] == (1, "rolled_back")
