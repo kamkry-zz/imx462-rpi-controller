@@ -7,6 +7,8 @@ Wants=network-online.target
 Type=simple
 User={{ imx462_service_user }}
 WorkingDirectory={{ imx462_app_dir }}
+# Picks the OTA release or the factory copy; `-`: if it fails, the factory copy starts.
+ExecStartPre=-+/usr/bin/python3 {{ imx462_ota_dir }}/imx462_ota.py select
 ExecStart={{ imx462_venv }}/bin/imx462-controller
 Restart=on-failure
 RestartSec=5
@@ -14,6 +16,8 @@ RestartSec=5
 # timeout is 120 s); the systemd default of 90 s could SIGKILL mid-remux.
 TimeoutStopSec=180
 EnvironmentFile={{ imx462_app_dir }}/.env
+# Written by ExecStartPre; missing for the factory copy.
+EnvironmentFile=-/run/imx462-ota/env
 # Memory guard: an OOM kill inside this cgroup restarts the service
 # (Restart=on-failure) instead of letting a leak thrash the whole board.
 # Requires the memory cgroup controller (cgroup_enable=memory, see role).

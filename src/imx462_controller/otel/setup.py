@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 from ..config import OtelConfig, Secrets
+from ..version import build_info
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,13 @@ def setup_telemetry(otel_config: OtelConfig, secrets: Secrets, app: Any = None) 
         return False
 
     headers = _parse_headers(secrets.otel_headers)
-    resource = Resource.create({"service.name": otel_config.service_name})
+    build = build_info()
+    resource = Resource.create(
+        {
+            "service.name": otel_config.service_name,
+            "service.version": f"{build['version']}+{build['commit'][:7]}",
+        }
+    )
 
     tracer_provider = TracerProvider(resource=resource)
     tracer_provider.add_span_processor(
@@ -67,6 +74,11 @@ def setup_telemetry(otel_config: OtelConfig, secrets: Secrets, app: Any = None) 
         export_interval_millis=otel_config.metric_export_interval_ms,
     )
     metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[metric_reader]))
+    metrics.get_meter(__name__).create_observable_gauge(
+        "imx462.build.info",
+        callbacks=[lambda _options: [metrics.Observation(1, build)]],
+        description="Always 1; the attributes name the running build",
+    )
 
     logger_provider = LoggerProvider(resource=resource)
     logger_provider.add_log_record_processor(

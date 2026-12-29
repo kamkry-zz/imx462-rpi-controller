@@ -14,6 +14,7 @@ from starlette.responses import FileResponse, StreamingResponse
 from ..camera.service import CameraManager, CameraMode
 from ..config import AppConfig
 from ..mqtt.client import MqttPublisher
+from ..version import build_info
 from .streaming import BOUNDARY, ConnectionManager
 
 router = APIRouter(prefix="/api", tags=["camera"])
@@ -99,6 +100,12 @@ def _config(request: Request) -> AppConfig:
 
 def _media_dir(request: Request) -> Path:
     return Path(_config(request).capture.output_dir)
+
+
+@router.get("/version")
+def get_version():
+    """The running build; the OTA updater reads it to confirm a trial."""
+    return build_info()
 
 
 @router.get("/cameras")

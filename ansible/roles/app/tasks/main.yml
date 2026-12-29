@@ -102,6 +102,16 @@
     src: "{{ playbook_dir }}/../src/"
     dest: "{{ imx462_app_dir }}/src/"
 
+# After "Sync application source": code-only deploys start at that task.
+- name: Read the commit being deployed
+  command:
+    cmd: git -C {{ playbook_dir }}/.. describe --always --abbrev=40 --exclude=* --dirty
+  delegate_to: localhost
+  become: false
+  register: imx462_source_commit
+  changed_when: false
+  check_mode: false
+
 - name: Copy pyproject.toml
   copy:
     src: "{{ playbook_dir }}/../pyproject.toml"
@@ -122,6 +132,7 @@
 - name: Render .env
   copy:
     content: |
+      IMX462_FACTORY_COMMIT={{ imx462_source_commit.stdout }}
       {% for key, value in imx462_env.items() %}
       {{ key }}={{ value }}
       {% endfor %}
@@ -131,6 +142,9 @@
     dest: "{{ imx462_app_dir }}/.env"
     owner: "{{ imx462_service_user }}"
     mode: "0600"
+
+- name: Install the OTA updater
+  import_tasks: ota.yml
 
 - name: Install systemd unit
   template:

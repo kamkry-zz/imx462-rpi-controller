@@ -18,3 +18,11 @@ imx462_enable_memory_cgroup: true
 # arenas a Pi 5 stayed flat for a week while its twin without the cap doubled
 # (AGENTS.md). A MALLOC_ARENA_MAX in imx462_env wins; "" leaves glibc's default.
 imx462_malloc_arena_max: "2"
+
+# OTA updates of the controller (ota/imx462_ota.py, iot-registry app
+# imx462-controller). The updater and its key are only ever installed from here.
+imx462_ota_dir: /opt/imx462-ota
+imx462_ota_base_url: http://iot-registry.k3s/ota/v1
+imx462_ota_iface: wlan0
+# OpenBao path (KV v2, mount kv, field hmac_key) of the release signing key.
+imx462_ota_openbao_path: infra/ota/imx462-controller

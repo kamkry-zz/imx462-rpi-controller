@@ -128,6 +128,26 @@ def test_list_cameras(client):
     assert data["cameras"][0]["name"] == "cam0"
 
 
+def test_version_of_the_factory_copy(client, monkeypatch):
+    monkeypatch.delenv("IMX462_BUILD", raising=False)
+    monkeypatch.setenv("IMX462_FACTORY_COMMIT", "a" * 40)
+    assert client.get("/api/version").json() == {
+        "version": "0.1.0",
+        "build": 0,
+        "commit": "a" * 40,
+        "state": "factory",
+    }
+
+
+def test_version_of_an_ota_release(client, monkeypatch):
+    monkeypatch.setenv("IMX462_BUILD", "7")
+    monkeypatch.setenv("IMX462_BUILD_STATE", "trial")
+    monkeypatch.setenv("IMX462_COMMIT", "b" * 40)
+    monkeypatch.setenv("IMX462_FACTORY_COMMIT", "a" * 40)
+    body = client.get("/api/version").json()
+    assert (body["build"], body["state"], body["commit"]) == (7, "trial", "b" * 40)
+
+
 def test_set_mode(client):
     res = client.put(
         "/api/cameras/0/mode",

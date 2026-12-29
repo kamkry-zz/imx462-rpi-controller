@@ -392,6 +392,31 @@ checks them and that Claude Code is new enough for the current models.
   `python3 ~/.agents/skills/ui-ux-pro-max/scripts/search.py ...` (user-global
   skill, not in this repo; see the skill).
 
+## Version and OTA updates (krysdom-api#2630)
+- `GET /api/version`, the metric `imx462.build.info` and the OTel resource
+  `service.version` name the running build and commit. `build` 0 = the factory
+  copy (installed by Ansible).
+- **Releases** (iot-registry app `imx462-controller`) hold only
+  `src/imx462_controller/`. `ota/imx462_ota.py` runs them through `PYTHONPATH` on
+  top of the Ansible venv. `config.yaml`, `.env`, overlays, dependencies, the unit
+  and the updater itself never ship in one: change those with Ansible.
+- **No timer, on purpose** (decision Kamil, 2026-12-29): a Pi updates only when
+  somebody starts `imx462-ota.service` (iot-registry "Check for update"). It takes
+  the newest release, restarts the app and keeps the build only if every camera
+  that delivered a picture before does so again within 3 minutes; otherwise the
+  previous build returns and the bad one is not tried again.
+- **Publish** (only when asked, only merged code):
+  `python3 tools/ota_publish.py --notes "…"` (dry run), then `--upload`.
+- **A dependency change in `pyproject.toml`** changes the release fingerprint; the
+  Pis refuse it until Ansible has rebuilt their venv.
+- **An Ansible deploy returns the Pi to the factory copy** (`imx462_ota.py reset`),
+  so publish the same commit afterwards if the Pis should follow releases again.
+  Otherwise the next check installs the newest, possibly older, release.
+- New file types in the package must be added to `PATH_RE` (updater, by Ansible
+  first) and `SHIPPED` (publisher); a test guards this.
+- On a Pi: `sudo python3 /opt/imx462-ota/imx462_ota.py status`,
+  `journalctl -u imx462-ota`.
+
 ## Development workflow
 - All work is planned via OpenSpec (`spec-driven`): propose → specs → design → tasks,
   then apply. Start changes with `/openspec-propose`, implement with

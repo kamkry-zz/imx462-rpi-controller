@@ -98,6 +98,13 @@
 > `ansible/host_vars/<hostname>.yml` are git-ignored. Never commit them. Only
 > the `*.example` templates belong in the repository.
 
+## Over-the-air updates
+
+After the first Ansible deploy, code-only releases install from iot-registry
+("Check for update" on the device page) and roll back by themselves when a camera
+does not come back. Rules and commands: `AGENTS.md`, "Version and OTA updates".
+The deploy needs the signing key from OpenBao, so run `bao login` first.
+
 ## Rollback
 
 1. Stop and disable the service:
