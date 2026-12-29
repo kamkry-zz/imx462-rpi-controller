@@ -1,0 +1,80 @@
+---
+# Installs the OTA updater, its signing key and the fingerprint of the Python
+# dependencies in the venv. A deploy always returns to the factory copy.
+
+- name: Read the OTA signing key from OpenBao (your `bao login` token)
+  command:
+    argv: [bao, kv, get, -mount=kv, -field=hmac_key, "{{ imx462_ota_openbao_path }}"]
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: imx462_ota_key
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Assert the OTA key is hex (>= 16 bytes)
+  assert:
+    that: imx462_ota_key.stdout | trim is match('^([0-9a-fA-F]{2}){16,}$')
+    fail_msg: "kv/{{ imx462_ota_openbao_path }} hmac_key must be hex, at least 16 bytes."
+    quiet: true
+  no_log: true
+
+- name: Compute the fingerprint of the Python dependencies
+  command:
+    argv: [python3, "{{ playbook_dir }}/../tools/ota_publish.py", --print-requires]
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: imx462_ota_requires
+  changed_when: false
+  check_mode: false
+
+- name: Create the OTA directories
+  file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ imx462_ota_dir }}", mode: "0755"}
+    - {path: /etc/imx462-ota, mode: "0700"}
+    # The service user imports the releases from here.
+    - {path: /var/lib/imx462-ota, mode: "0755"}
+
+- name: Install the updater
+  copy:
+    src: "{{ playbook_dir }}/../ota/imx462_ota.py"
+    dest: "{{ imx462_ota_dir }}/imx462_ota.py"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the signing key
+  copy:
+    content: "{{ imx462_ota_key.stdout | trim }}\n"
+    dest: /etc/imx462-ota/ota.key
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Record the dependencies the venv was built for
+  copy:
+    content: "{{ imx462_ota_requires.stdout | trim }}\n"
+    dest: /etc/imx462-ota/requires.sha256
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the update service (no timer, updates start on request only)
+  template:
+    src: imx462-ota.service.j2
+    dest: /etc/systemd/system/imx462-ota.service
+    mode: "0644"
+
+- name: Return to the factory copy
+  command:
+    argv: [/usr/bin/python3, "{{ imx462_ota_dir }}/imx462_ota.py", reset]
+  changed_when: true

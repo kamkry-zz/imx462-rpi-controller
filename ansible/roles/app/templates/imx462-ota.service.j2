@@ -1,0 +1,15 @@
+# Installs a newer controller release, tests the cameras and rolls back if they
+# do not come back. Started on request only (iot-registry "Check for update").
+[Unit]
+Description=IMX462 controller OTA update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=OTA_BASE_URL={{ imx462_ota_base_url }}
+Environment=OTA_IFACE={{ imx462_ota_iface }}
+Environment=OTA_LOCAL_URL=http://127.0.0.1:{{ imx462_config.server.port | default(8000) }}
+ExecStart=/usr/bin/python3 {{ imx462_ota_dir }}/imx462_ota.py check
+# Download, two service restarts (each may finish a recording) and the 3 min trial.
+TimeoutStartSec=1200
