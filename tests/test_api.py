@@ -139,6 +139,21 @@ def test_version_of_the_factory_copy(client, monkeypatch):
     }
 
 
+@pytest.mark.parametrize(
+    ("state_file", "expected"),
+    [('{"trial": 7}', "trial"), ('{"trial": null, "active": 7}', "active"), ("{broken", "trial")],
+)
+def test_confirmed_release_is_no_longer_a_trial(
+    client, monkeypatch, tmp_path, state_file, expected
+):
+    path = tmp_path / "state.json"
+    path.write_text(state_file)
+    monkeypatch.setattr("imx462_controller.version.OTA_STATE_FILE", path)
+    monkeypatch.setenv("IMX462_BUILD", "7")
+    monkeypatch.setenv("IMX462_BUILD_STATE", "trial")  # as it was at the start
+    assert client.get("/api/version").json()["state"] == expected
+
+
 def test_version_of_an_ota_release(client, monkeypatch):
     monkeypatch.setenv("IMX462_BUILD", "7")
     monkeypatch.setenv("IMX462_BUILD_STATE", "trial")

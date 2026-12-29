@@ -76,7 +76,7 @@ def setup_telemetry(otel_config: OtelConfig, secrets: Secrets, app: Any = None) 
     metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[metric_reader]))
     metrics.get_meter(__name__).create_observable_gauge(
         "imx462.build.info",
-        callbacks=[lambda _options: [metrics.Observation(1, build)]],
+        callbacks=[lambda _options: [metrics.Observation(1, build_info())]],
         description="Always 1; the attributes name the running build",
     )
 
