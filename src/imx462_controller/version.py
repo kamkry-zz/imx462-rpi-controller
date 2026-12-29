@@ -6,9 +6,23 @@ environment; the Ansible role writes the commit of the factory copy to `.env`.
 
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 
 from . import __version__
+
+# Written by the updater; world-readable.
+OTA_STATE_FILE = Path("/var/lib/imx462-ota/state.json")
+
+
+def _release_state(build: int) -> str:
+    """trial or active. The environment only knows the state at the last start."""
+    try:
+        trial = json.loads(OTA_STATE_FILE.read_text())["trial"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return os.environ.get("IMX462_BUILD_STATE", "")
+    return "trial" if trial == build else "active"
 
 
 def build_info() -> dict[str, str | int]:
@@ -20,5 +34,5 @@ def build_info() -> dict[str, str | int]:
         "version": __version__,
         "build": build,
         "commit": os.environ.get(commit_var, "") or "unknown",
-        "state": os.environ.get("IMX462_BUILD_STATE", "") if build else "factory",
+        "state": _release_state(build) if build else "factory",
     }

@@ -6,6 +6,6 @@
 - [x] 1.5 Tests and docs
 
 ## 2. Rollout (after the merge)
-- [ ] 2.1 Signing key in OpenBao, app registered in iot-registry
-- [ ] 2.2 Spare camera: install a release, then prove the rollback with a broken one
-- [ ] 2.3 The other five Pis, one at a time
+- [x] 2.1 Signing key in OpenBao, app registered in iot-registry
+- [x] 2.2 Spare camera: install a release, then prove the rollback with a broken one
+- [x] 2.3 The other five Pis, one at a time
