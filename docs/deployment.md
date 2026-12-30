@@ -4,7 +4,8 @@
 
 - Target Raspberry Pi (3/4/5, Pi Zero 2 W) running Raspberry Pi OS **Bookworm
   (Debian 12) or Trixie (Debian 13)**.
-- SSH access by IP with pre-exchanged keys (passwordless for the `pi`/service user).
+- SSH access by IP with passwordless sudo. The home Pis accept only `admin` with
+  an OpenBao SSH certificate (`ansible_user=admin`; see `AGENTS.md`, "Commands").
 - Host-level configuration (firewall, SSH hardening, OS update policy) is **out
   of scope** for this playbook: manage it with your infrastructure tooling. If
   the host runs a default-deny firewall, allow TCP **8000** (web UI / API) from
@@ -82,7 +83,9 @@
    (e.g. `imx290` for the IMX462, `imx708` for a Camera Module 3, `imx415` for
    a 4K IMX415 module).
 
-3. Reboot to activate the dtoverlay:
+3. Reboot to activate the dtoverlay. First pause cat-watcher's auto
+   power-cycling for the Pi's socket, or a slow reboot gets the power cut
+   (`AGENTS.md`, "Commands"):
    ```sh
    ssh <host> sudo reboot
    ```
