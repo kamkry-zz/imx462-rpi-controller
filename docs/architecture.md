@@ -82,6 +82,7 @@ flowchart TB
 | Setup configurator | Interactive ASCII/color CLI generating the git-ignored Ansible inventory + host_vars (secrets masked) | `scripts/configure.py`, stdlib-only |
 | MQTT client | Publish operation events, heartbeat/status, metrics | paho-mqtt |
 | OTel SDK | Metrics + traces + correlated logs to OTLP | opentelemetry-distro |
+| OTA updater | `ota/imx462_ota.py` (`imx462-ota.service`, started on request): installs a newer release, tests the cameras, rolls back; published with `tools/ota_publish.py`; `GET /api/version` names the running build. Rules: `AGENTS.md`, "Version and OTA updates" | Python stdlib, systemd |
 | Ansible | Provision Pi: deps, dtoverlay, app, systemd unit, config/secrets, tuning file | ansible |
 
 ## Concurrency model
@@ -164,3 +165,55 @@ flowchart TB
 - **Telemetry**: app → MQTT broker (events/status/metrics) and app → OTLP
   (metrics/traces/logs to the k3s observability stack).
 
+## Constraints and pitfalls
+
+- Camera access is via **Picamera2** in a **single process**, one instance per camera
+  in its own thread (blocking capture releases the GIL). Never share one camera
+  across processes.
+- **REST-first**: every operation is exposed via FastAPI (JSON). The web frontend is
+  a thin client only. SOAP/gRPC are rejected; MQTT is telemetry-only.
+- Live view = **MJPEG** (`multipart/x-mixed-replace`) now; WebRTC is a later
+  follow-up. Status/control push = WebSocket.
+- Per-camera Picamera2 stream layout: `main` (YUV420, full-res) for stills +
+  H.264 recording; `lores` (downscaled) for always-on MJPEG via the hardware
+  `MJPEGEncoder`. This keeps live view and recording/photo independent. Video
+  records raw H.264 then **remuxes to `.mp4`** via `ffmpeg`
+  (`/usr/bin/ffmpeg`, `-c copy`); falls back to `.h264` if ffmpeg is absent. The
+  app role installs the `ffmpeg` package (Lite images such as the Zero 2 W lack it).
+- **`create_video_configuration` must be called with `raw=None`.** picamera2
+  defaults to adding a `raw` stream, and a `main`+`lores`+`raw` config aborts
+  the vc4 pipeline (`stl_vector.h operator[]` assertion, SIGABRT, on
+  Pi 3/4/Zero 2W — verified on `raspberrypi-zero-2w-1`); the live path never
+  uses raw (JPEG comes from `main`, MJPEG from `lores`).
+- Capabilities are read via `Picamera2.sensor_modes`, which **reconfigures the
+  camera internally** and raises if the camera is running — the full read runs on
+  the worker executor under the camera lock and caches its result. While the
+  camera **is** started, exposure/gain bounds are read from `camera_controls`
+  (valid at runtime) and merged onto the static per-model catalog, so clients get
+  real per-sensor bounds instead of the approximations even after the camera
+  starts (the frontend starts the stream before/concurrently with the
+  capabilities request).
+- Live view uses a **persistent MJPEG encoder** + **one feed thread for the
+  worker's lifetime** that fans frames out to per-client subscriber queues (the
+  stream is never torn down on control changes). Encoder teardown only clears the
+  output; do **not** recreate the feed thread per reconfigure — that leaked one
+  thread per control change (every manual shutter/ISO update reconfigures via
+  `FrameDurationLimits`). `set_controls` applies at **runtime** (no reconfigure);
+  only `configure_mode` (mode change) and `set_flip` reconfigure (aborting the
+  in-flight frame).
+- **Any reconfigure auto-finalizes an active recording** (`configure_mode` is the
+  single choke point): the H.264 encoder is stopped under the camera lock and the
+  raw path is remuxed **off-lock** — asynchronously for a reconfigure, synchronously
+  for `stop_recording`/shutdown (which must report the final path). Never drop the
+  raw path in teardown: before this, any mode/flip/controls change silently lost
+  the recording (`stop_recording` returned `None` and the file was never remuxed).
+  ffmpeg must not run while holding the camera lock — that froze live-view fan-out
+  and every control op on that camera.
+- MQTT (paho-mqtt) publishes operation events, heartbeat/status, and metrics to an
+  external broker. Use `connect_async()` + `loop_start()` (not a synchronous
+  `connect()`): a broker that is down at startup must not permanently disable
+  telemetry — paho's network loop retries with the configured backoff.
+- OTel exports OTLP (metrics + traces + correlated logs) to the k3s observability
+  stack; the endpoint is configurable. NOTE: the cluster collector is
+  `otel-collector.observability.svc` (cluster-internal) — the external Pi needs a
+  reachable endpoint (Gateway/NodePort), not a `*.svc` name.
