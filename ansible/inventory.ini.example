@@ -1,8 +1,8 @@
 # Example Ansible inventory. Copy to `inventory.ini` (git-ignored) and set the
 # target Pi's IP. SSH keys must be pre-exchanged.
-# Any user with passwordless sudo works too, e.g. ansible_user=admin.
+# Use a user with passwordless sudo; on our Pis that is admin, not root.
 [imx462]
-pi0 ansible_host=192.168.1.100 ansible_user=root
+pi0 ansible_host=192.168.1.100 ansible_user=admin
 
 [imx462:vars]
 ansible_python_interpreter=/usr/bin/python3
