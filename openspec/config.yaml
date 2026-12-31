@@ -10,7 +10,8 @@ context: |
   deployed by Ansible over SSH (no container image).
 
   Read before planning:
-  - `AGENTS.md` — hardware gotchas, architecture constraints, commands
+  - `AGENTS.md` — architecture constraints, commands
+  - `docs/hardware.md` — hardware gotchas
   - `docs/architecture.md` — components, concurrency model, data flows
 
   Target platform: Raspberry Pi OS Bookworm/Trixie, Pi 3/4/5.

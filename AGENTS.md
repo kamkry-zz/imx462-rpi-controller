@@ -14,59 +14,38 @@ Kamil or Ewa. Deploy to the Pis only what is merged.
 
 ## Work tracking in GitHub Issues (HARD RULE)
 
-GitHub Issues are the **source of truth** for what is planned, running and
-finished in this repo. No AI session works without a tracked issue. Helper
-(stdlib + `gh`): `GT="$HOME/gitRepos/repo-settings/tools/gh_track.py"`
-(set it in the same command that uses it; "permission denied" means repo-settings needs a `git pull`);
-protocol and stats reference: `~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`.
+GitHub Issues are the **source of truth** for planned, running and finished work: no AI session works without
+a tracked issue (bot PRs, e.g. Renovate, are exempt). `GT="$HOME/gitRepos/repo-settings/tools/gh_track.py"`,
+set in the same command that uses it ("permission denied": `git pull` repo-settings). Details:
+`~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`. New machine or developer (also Ewa): clone
+`kamkry-zz/repo-settings` there, run `$GT doctor`, then `$GT install` if it reports gaps, and restart.
 
-**Once per machine and developer (also Ewa):** make sure the helper exists
-(`gh repo clone kamkry-zz/repo-settings ~/gitRepos/repo-settings` if missing), run `$GT doctor`, and when it
-reports gaps run `$GT install` (hooks and shared subagent models; it also removes the old usage-recorder
-status line and its files), then restart the session.
-
-1. **Start:** `$GT status` (also lists UNTRACKED issues: `$GT adopt N --model … --effort …`);
-   continue the matching issue or create one:
-   `$GT open --title … --kind feature|fix|chore|experiment|task --model <id> --effort <level> [--repos other-repo,…]`
-   (`--epic` for a parent, `--parent N` for a child = native GitHub sub-issue). Bot PRs (Renovate) are exempt.
-   **Titles are `[type] [repo, repo…] text`** — the second bracket lists every repo the work touches
-   (this repo first; `open` adds it, `--repos` adds more, `retitle N --repos a,b` fixes it later;
-   `[all repos]` for work touching every repo). `adopt` and `audit` enforce it.
-2. **Model / effort:** recorded at `open`; on every switch run
-   `$GT model N --model <id> --effort <level> --reason "…"`.
-3. **Delivery: local CI + direct commit to the default branch (HARD RULE).** Implement and deploy an
-   issue's outcome by running the repo's gates locally (its `AGENTS.md` names them; wrap them in
-   `$GT run N --label local-ci -- <command>`), then commit straight to `main`/`master` with `Refs #N` in
-   the message, push, and `$GT link N --commit SHA`. Do not ask "PR or local": local is the default.
-   Add `[skip ci]` only when the local run already did everything the push pipeline would (krysdom-api
-   `tools.local_ci` does). Isolated or parallel work: `$GT branch N slug --prefix feat|fix|chore|exp --worktree`,
-   then rebase on the default branch and land with `git push origin HEAD:<default>` (fast-forward only).
-   **A PR is the absolute last resort:** only when the repo requires one (curriculumV, ha-blueprints and
-   imx462-rpi-controller keep PR-only rulesets; in repo-settings only the owner may push to `main`), when the local gates cannot run, or when the user asks; record why with
-   `$GT ref N --kind decision`. PR branches are `<kind>/<N>-slug` (the hook blocks pushes / `gh pr create`
-   from other non-default branches); PR descriptions say `Refs #N` (CI check `issue-link`), or
-   `Part of #N` when several PRs share one issue (it never auto-closes).
-4. **Parallel work:** each extra session or worktree runs `$GT session N --branch <b> --role <what>`
-   (adds the `parallel` label). Several sessions never share one branch.
-5. **Milestones:** `$GT milestone N "…"` at plan agreed, first green tests (local CI),
-   landed on the default branch (or PR opened), CI result, hand-off. It refreshes CI and delivery stats in the issue's summary table.
-6. **CI:** local gates are the primary CI: wrap them in `$GT run N --label local-ci -- <command>`
-   (records time and exit code). GitHub Actions runs are collected automatically per branch/PR.
-7. **Artifacts:** every deliverable (Claude Design, Docs, Artifact, diagram, screenshot,
-   report) goes in with `$GT artifact N --title … (--file PATH | --url URL) [--source-url URL]`;
-   text and images are embedded, anything else is linked.
-8. **References:** `$GT ref N --kind decision|incident|deploy|doc --text … [--url …]` for design
-   decisions, `TROUBLESHOOTING` entries, deploy outcomes (ArgoCD sync/health).
-9. **Link & close:** commits say `Refs #N` and are linked with `$GT link N --commit SHA`; a direct landing
-   never auto-closes, so close the issue yourself (below). A PR is linked with `$GT link N --pr P`, and the
-   `issue-close` workflow closes its issue on merge (epics never, openspec issues only once the change is archived). Finish with `$GT refresh N --final` then `$GT close N` — it refuses while a
-   PR is open or the openspec change is unarchived.
-10. **openspec** (if `openspec/` exists): one issue per change — `$GT open … --openspec <name>`
-   *before* writing the proposal; `$GT adopt-openspec --model … --effort …` backfills active
-   changes. Archive the change, land it (or merge the PR), then close the issue.
-11. **Plain `gh` fallback** if the helper is missing: keep the same data by hand (model/effort
-   table, CI stats, links) in one comment; never skip the issue. Weekly `digest`/`audit` (repo-settings workflow) flags stale
-   issues, branches without an issue and openspec changes without one.
+- **Start:** `$GT status`; continue the matching issue, adopt an UNTRACKED one
+  (`$GT adopt N --model <id> --effort <level>`), or
+  `$GT open --title … --kind feature|fix|chore|experiment|task --model <id> --effort <level> [--repos a,b]`
+  (`--epic`, `--parent N`). Titles: `[type] [repo, repo…] text`, every repo the work touches, this one first,
+  or `[all repos]` (`$GT retitle N --repos a,b` fixes it).
+- **On every model/effort switch:** `$GT model N --model <id> --effort <level> --reason "…"`.
+- **Delivery (HARD RULE), don't ask "PR or local":** run the repo's local gates (named in its `AGENTS.md`) as
+  `$GT run N --label local-ci -- <command>`, commit to the default branch with `Refs #N`, push,
+  `$GT link N --commit SHA`. `[skip ci]` only if the local run did everything the push pipeline would.
+  Isolated or parallel work: `$GT branch N slug --prefix feat|fix|chore|exp --worktree`, rebase, then
+  `git push origin HEAD:<default>` (fast-forward only).
+- **A PR is the absolute last resort:** only if the repo requires it (curriculumV, ha-blueprints,
+  imx462-rpi-controller; repo-settings for non-owners), the local gates cannot run, or the user asks; record
+  why (`$GT ref N --kind decision`). Branch `<kind>/<N>-slug`, `Refs #N` in the description (`Part of #N` if
+  several PRs share the issue), `$GT link N --pr P`.
+- **Parallel sessions:** each extra session or worktree runs `$GT session N --branch <b> --role <what>`;
+  sessions never share a branch.
+- **Record:** `$GT milestone N "…"` (plan agreed, tests green, landed or PR opened, CI result, hand-off);
+  every deliverable (design, doc, diagram, screenshot, report):
+  `$GT artifact N --title … (--file PATH | --url URL)`; decisions, incidents, deploy outcomes:
+  `$GT ref N --kind decision|incident|deploy|doc --text …`.
+- **openspec repos:** one issue per change, `$GT open … --openspec <name>` before writing the proposal
+  (`$GT adopt-openspec --model … --effort …` backfills); archive the change before closing.
+- **Finish:** `$GT refresh N --final`, then `$GT close N` (a direct commit never closes it; a merged PR does,
+  except epics and unarchived openspec changes).
+- **No helper:** keep model/effort, CI results and links by hand in one comment with `gh`; never skip the issue.
 
 ## Subagent models
 
